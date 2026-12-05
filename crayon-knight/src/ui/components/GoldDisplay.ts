@@ -19,7 +19,10 @@ export class GoldDisplay extends UIComponent<
   ) {
     super(scene, x, y, props);
     this.text = new GameText(scene, 0, 0, `G ${this.props.amount}`, {
-      textType: "bitmap", fontKey: "medievalSharp", fontSize: 18, color: "#ffd700",
+      textType: "bitmap",
+      fontKey: "medievalSharp",
+      fontSize: 18,
+      color: "#ffd700",
     });
     this.add(this.text.textObj);
     this.onRender({});

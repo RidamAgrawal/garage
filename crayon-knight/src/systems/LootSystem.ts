@@ -71,9 +71,11 @@ export class LootSystem {
       x + Phaser.Math.Between(-LOOT_CONFIG.SCATTER_PX, LOOT_CONFIG.SCATTER_PX);
     const spawnY =
       y + Phaser.Math.Between(-LOOT_CONFIG.SCATTER_PX, LOOT_CONFIG.SCATTER_PX);
-    const pickup = this.group.get(spawnX, spawnY, key) as
-      | Phaser.Physics.Arcade.Sprite
-      | null;
+    const pickup = this.group.get(
+      spawnX,
+      spawnY,
+      key,
+    ) as Phaser.Physics.Arcade.Sprite | null;
     if (!pickup) return false;
 
     pickup.setTexture(key).setPosition(spawnX, spawnY);

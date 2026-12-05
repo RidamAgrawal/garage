@@ -31,12 +31,24 @@ export class Tooltip extends UIComponent<TooltipProps, Record<string, never>> {
       padding: 14,
     });
     this.heading = new GameText(scene, 0, -30, props.title, {
-      textType: "bitmap", fontKey: "medievalSharp", fontSize: 16, color: "#ffffff",
+      textType: "bitmap",
+      fontKey: "medievalSharp",
+      fontSize: 16,
+      color: "#ffffff",
     });
     this.heading.textObj.setOrigin(0.5);
-    this.content = new GameText(scene, -width / 2 + 14, -8, props.lines.join("\n"), {
-      textType: "bitmap", fontKey: "medievalSharp", fontSize: 16, color: "#ffffff",
-    });
+    this.content = new GameText(
+      scene,
+      -width / 2 + 14,
+      -8,
+      props.lines.join("\n"),
+      {
+        textType: "bitmap",
+        fontKey: "medievalSharp",
+        fontSize: 16,
+        color: "#ffffff",
+      },
+    );
     this.add([this.panel, this.heading.textObj, this.content.textObj]);
     this.onRender({});
   }

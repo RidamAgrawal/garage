@@ -40,7 +40,10 @@ export class UIScene extends Phaser.Scene {
     });
     this.goldDisplay = new GoldDisplay(this, 20, 50);
     const score = new GameText(this, 20, 76, "SCORE 0", {
-      textType: "bitmap", fontKey: "medievalSharp", fontSize: 16, color: "#ffffff",
+      textType: "bitmap",
+      fontKey: "medievalSharp",
+      fontSize: 16,
+      color: "#ffffff",
     });
     const pause = new AssetButton(this, 0, 0, {
       label: "",
@@ -50,7 +53,11 @@ export class UIScene extends Phaser.Scene {
       height: 48,
       textureKey: "SmallBlueRoundButton_Regular",
       mode: "image",
-      stateTextures: { normal: "SmallBlueRoundButton_Regular", pressed: "SmallBlueRoundButton_Pressed", disabled: "SmallBlueRoundButton_Disabled_Regular" },
+      stateTextures: {
+        normal: "SmallBlueRoundButton_Regular",
+        pressed: "SmallBlueRoundButton_Pressed",
+        disabled: "SmallBlueRoundButton_Disabled_Regular",
+      },
       hitScale: 0.75,
       backgroundColor: 0x245d84,
       borderRadius: 24,
@@ -109,18 +116,39 @@ export class UIScene extends Phaser.Scene {
   private addFullscreenButton(): void {
     if (!this.scale.fullscreen.available) return;
     const button = new AssetButton(this, 0, 0, {
-      label: "", iconKey: "maximize", iconPosition: { x: 0, y: 0 }, iconSize: 24,
-      width: 48, height: 48, textureKey: "SmallBlueRoundButton_Regular", mode: "image",
-      stateTextures: { normal: "SmallBlueRoundButton_Regular", pressed: "SmallBlueRoundButton_Pressed" },
-      hitScale: 0.75, interactiveProps: { cursor: CURSORS.hand },
+      label: "",
+      iconKey: "maximize",
+      iconPosition: { x: 0, y: 0 },
+      iconSize: 24,
+      width: 48,
+      height: 48,
+      textureKey: "SmallBlueRoundButton_Regular",
+      mode: "image",
+      stateTextures: {
+        normal: "SmallBlueRoundButton_Regular",
+        pressed: "SmallBlueRoundButton_Pressed",
+      },
+      hitScale: 0.75,
+      interactiveProps: { cursor: CURSORS.hand },
     });
     this.fullscreenButton = button;
-    const syncIcon = (): void => button.setProps({ iconKey: this.scale.isFullscreen ? "minimize" : "maximize" });
+    const syncIcon = (): void =>
+      button.setProps({
+        iconKey: this.scale.isFullscreen ? "minimize" : "maximize",
+      });
     const place = (): void => {
       const { width, height } = this.scale;
       const unit = this.scale.displayScale.x || 1;
-      const radius = Phaser.Math.Clamp(Math.min(width, height) * 0.055, 24 * unit, 32 * unit);
-      button.setProps({ width: 2 * radius, height: 2 * radius, iconSize: radius * 0.75 });
+      const radius = Phaser.Math.Clamp(
+        Math.min(width, height) * 0.055,
+        24 * unit,
+        32 * unit,
+      );
+      button.setProps({
+        width: 2 * radius,
+        height: 2 * radius,
+        iconSize: radius * 0.75,
+      });
       button.setPosition(width - 3 * radius, 36 * unit);
     };
     place();

@@ -28,20 +28,32 @@ export class GameOverScene extends Phaser.Scene {
 
     // Main death text
     new GameText(this, cx, cy - 140, "YOU DIED", {
-      textType: "bitmap", fontKey: "medievalSharp", fontSize: 44, color: "#ef4444",
+      textType: "bitmap",
+      fontKey: "medievalSharp",
+      fontSize: 44,
+      color: "#ef4444",
     });
 
     // Stats
     new GameText(this, cx, cy - 70, `Score: ${runState.score}`, {
-      textType: "bitmap", fontKey: "medievalSharp", fontSize: 20, color: "#ffffff",
+      textType: "bitmap",
+      fontKey: "medievalSharp",
+      fontSize: 20,
+      color: "#ffffff",
     });
 
     new GameText(this, cx, cy - 44, `Best: ${saved.highScore}`, {
-      textType: "bitmap", fontKey: "medievalSharp", fontSize: 20, color: "#ffd700",
+      textType: "bitmap",
+      fontKey: "medievalSharp",
+      fontSize: 20,
+      color: "#ffd700",
     });
 
     new GameText(this, cx, cy - 18, `Gold: ${runState.gold}`, {
-      textType: "bitmap", fontKey: "medievalSharp", fontSize: 20, color: "#ffd700",
+      textType: "bitmap",
+      fontKey: "medievalSharp",
+      fontSize: 20,
+      color: "#ffd700",
     });
 
     const doRetry = () => {

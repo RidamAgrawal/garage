@@ -34,7 +34,9 @@ export class RibbonHeader extends UIComponent<
       0,
     );
     this.title = new GameText(scene, 0, 0, props.text, {
-      textType: "bitmap", fontKey: "medievalSharp", fontSize: 32,
+      textType: "bitmap",
+      fontKey: "medievalSharp",
+      fontSize: 32,
     });
     this.title.textObj.setOrigin(0.5);
     this.add([this.ribbon, this.title.textObj]);

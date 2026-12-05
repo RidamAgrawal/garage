@@ -38,4 +38,5 @@ Never cut: validation at trust boundaries, error handling that prevents data los
 - **Data-Driven First:** New enemies, projectiles, and pickups must be added via `AssetKeys.ts` (`AnimationAssets`) + `BalanceConfig.ts` before creating any new subclass.
 - **State Ownership:** Transient entity physics/FSM state stays on the entity; cross-stage run state lives in `RunState`; cross-scene communication goes strictly through `EventBus` (`EventKeys` enum).
 - **Lifecycle Hygiene:** Every `EventBus.on(...)` call in a Scene or System MUST have a matching `EventBus.off(...)` in `shutdown`/`destroy`. Never mutate `Phaser.Animations.AnimationManager` at runtime.
+- **UI Import Boundary:** `src/ui/core/`, `src/ui/primitives/`, and `src/ui/components/` are presentational only. They must not import `EventBus`, `RunState`, `StorageService`, `Player`, `Enemy`, or Scene subclasses. Pass props down and emit local typed events up; put global event wiring and scene/game logic in `src/ui/controllers/`.
 - **Build Gate:** Every task must pass `npm run build` (`tsc -b && vite build`) with zero TypeScript errors and strict `noUnusedLocals` compliance.

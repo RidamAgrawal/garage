@@ -141,9 +141,9 @@ export const ENEMY_CONFIGS: Record<EnemyType, EnemyConfig> = {
       scale: 0.5,
       originOffset: new Phaser.Math.Vector2(0, -10),
       collision: {
-        shape: 'circle',
+        shape: "circle",
         radius: 16,
-      }
+      },
     },
   },
   [EnemyType.GNOME]: {
@@ -205,7 +205,7 @@ export const ENEMY_CONFIGS: Record<EnemyType, EnemyConfig> = {
         width: 128,
       },
       scale: 0.5,
-      originOffset: new Phaser.Math.Vector2(0,0),
+      originOffset: new Phaser.Math.Vector2(0, 0),
     },
   },
 };

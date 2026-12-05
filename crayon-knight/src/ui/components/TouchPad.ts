@@ -105,7 +105,8 @@ export class TouchPad extends UIComponent<TouchPadProps, TouchPadEvents> {
           disabled: "SmallBlueRoundButton_Disabled_Regular",
         },
         disabled: action === "defend" && !this.props.canDefend,
-        backgroundColor: action === "defend" && !this.props.canDefend ? 0x77726b : 0x245d84,
+        backgroundColor:
+          action === "defend" && !this.props.canDefend ? 0x77726b : 0x245d84,
         borderRadius: radius,
         interactiveProps: {
           cursor: CURSORS.hand,

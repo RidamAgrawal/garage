@@ -30,12 +30,24 @@ export class IconSlot extends UIComponent<IconSlotProps, IconSlotEvents> {
       .rectangle(0, 0, props.size, props.size, 0x33271c)
       .setStrokeStyle(3, UITheme.rarity[props.rarity ?? "common"]);
     this.mark = new GameText(scene, 0, 0, "?", {
-      textType: "bitmap", fontKey: "medievalSharp", fontSize: 24, color: "#ffffff",
+      textType: "bitmap",
+      fontKey: "medievalSharp",
+      fontSize: 24,
+      color: "#ffffff",
     });
     this.mark.textObj.setOrigin(0.5);
-    this.caption = new GameText(scene, 0, props.size / 2 + 10, props.label ?? "", {
-      textType: "bitmap", fontKey: "medievalSharp", fontSize: 14, color: "#ffffff",
-    });
+    this.caption = new GameText(
+      scene,
+      0,
+      props.size / 2 + 10,
+      props.label ?? "",
+      {
+        textType: "bitmap",
+        fontKey: "medievalSharp",
+        fontSize: 14,
+        color: "#ffffff",
+      },
+    );
     this.caption.textObj.setOrigin(0.5);
     this.add([this.frame, this.mark.textObj, this.caption.textObj]);
     this.setSize(props.size, props.size);
@@ -67,7 +79,9 @@ export class IconSlot extends UIComponent<IconSlotProps, IconSlotEvents> {
             : "",
     );
     this.mark.textObj.setVisible(!!this.mark.textObj.text);
-    this.caption.setText(this.props.label ?? "").setPosition(0, this.props.size / 2 + 10);
+    this.caption
+      .setText(this.props.label ?? "")
+      .setPosition(0, this.props.size / 2 + 10);
     this.frame
       .setSize(this.props.size, this.props.size)
       .setStrokeStyle(

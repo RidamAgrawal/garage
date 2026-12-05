@@ -6,7 +6,9 @@ import type { PersistedData } from "@/services/StorageService";
 export class OptionsController {
   settings: PersistedData = storageService.load();
 
-  update(values: Partial<Pick<PersistedData, "musicVolume" | "sfxVolume" | "muted">>): void {
+  update(
+    values: Partial<Pick<PersistedData, "musicVolume" | "sfxVolume" | "muted">>,
+  ): void {
     this.settings = storageService.save(values);
     EventBus.emit(EventKeys.AUDIO_SETTINGS_CHANGED, this.settings);
   }

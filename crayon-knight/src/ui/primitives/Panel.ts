@@ -15,7 +15,13 @@ export interface PanelProps {
   margin?: number;
   fontSize?: number;
   fontWeight?: string;
-  shadow?: { color?: number; alpha?: number; x?: number; y?: number; blur?: number };
+  shadow?: {
+    color?: number;
+    alpha?: number;
+    x?: number;
+    y?: number;
+    blur?: number;
+  };
   headerTitle?: string;
   headerIcon?: Phaser.GameObjects.GameObject;
   subheader?: Phaser.GameObjects.GameObject;
@@ -39,8 +45,31 @@ export class Panel extends UIComponent<PanelProps, Record<string, never>> {
   }
 
   protected onRender(changed: Partial<PanelProps>): void {
-    if (["width", "height", "backgroundColor", "backgroundAlpha", "borderColor", "borderWidth", "borderRadius", "shadow"].some((key) => key in changed)) this.drawBackground();
-    if (["width", "height", "padding", "margin", "fontSize", "fontWeight", "headerTitle"].some((key) => key in changed)) this.layout();
+    if (
+      [
+        "width",
+        "height",
+        "backgroundColor",
+        "backgroundAlpha",
+        "borderColor",
+        "borderWidth",
+        "borderRadius",
+        "shadow",
+      ].some((key) => key in changed)
+    )
+      this.drawBackground();
+    if (
+      [
+        "width",
+        "height",
+        "padding",
+        "margin",
+        "fontSize",
+        "fontWeight",
+        "headerTitle",
+      ].some((key) => key in changed)
+    )
+      this.layout();
     if ("headerTitle" in changed) this.updateTitle();
   }
 
@@ -52,33 +81,74 @@ export class Panel extends UIComponent<PanelProps, Record<string, never>> {
     if (p.shadow) {
       const s = p.shadow;
       this.background.fillStyle(s.color ?? 0x000000, s.alpha ?? 0.25);
-      this.background.fillRoundedRect(margin + (s.x ?? 4), margin + (s.y ?? 5), p.width - 2 * margin, p.height - 2 * margin, radius + (s.blur ?? 0));
+      this.background.fillRoundedRect(
+        margin + (s.x ?? 4),
+        margin + (s.y ?? 5),
+        p.width - 2 * margin,
+        p.height - 2 * margin,
+        radius + (s.blur ?? 0),
+      );
     }
-    this.background.fillStyle(p.backgroundColor ?? UITheme.colors.parchment, p.backgroundAlpha ?? 1);
-    this.background.fillRoundedRect(margin, margin, p.width - 2 * margin, p.height - 2 * margin, radius);
+    this.background.fillStyle(
+      p.backgroundColor ?? UITheme.colors.parchment,
+      p.backgroundAlpha ?? 1,
+    );
+    this.background.fillRoundedRect(
+      margin,
+      margin,
+      p.width - 2 * margin,
+      p.height - 2 * margin,
+      radius,
+    );
     if (p.borderWidth) {
-      this.background.lineStyle(p.borderWidth, p.borderColor ?? UITheme.colors.wood, 1);
-      this.background.strokeRoundedRect(margin, margin, p.width - 2 * margin, p.height - 2 * margin, radius);
+      this.background.lineStyle(
+        p.borderWidth,
+        p.borderColor ?? UITheme.colors.wood,
+        1,
+      );
+      this.background.strokeRoundedRect(
+        margin,
+        margin,
+        p.width - 2 * margin,
+        p.height - 2 * margin,
+        radius,
+      );
     }
   }
 
   private addProjected(props: PanelProps): void {
-    this.title = props.headerTitle ? new GameText(this.scene, 0, 0, props.headerTitle, {
-      textType: "bitmap", fontKey: "medievalSharp", fontSize: props.fontSize ?? 18,
-    }) : undefined;
+    this.title = props.headerTitle
+      ? new GameText(this.scene, 0, 0, props.headerTitle, {
+          textType: "bitmap",
+          fontKey: "medievalSharp",
+          fontSize: props.fontSize ?? 18,
+        })
+      : undefined;
     this.title?.textObj.setOrigin(0, 0);
-    const slots = [props.headerIcon, this.title?.textObj, props.subheader, props.content, props.footer];
-    this.slots = slots.filter((slot): slot is Phaser.GameObjects.GameObject => !!slot);
+    const slots = [
+      props.headerIcon,
+      this.title?.textObj,
+      props.subheader,
+      props.content,
+      props.footer,
+    ];
+    this.slots = slots.filter(
+      (slot): slot is Phaser.GameObjects.GameObject => !!slot,
+    );
     this.add(this.slots);
   }
 
   private updateTitle(): void {
     const value = this.props.headerTitle;
-    if (!value && this.title) { this.remove(this.title.textObj, true); this.title = undefined; }
-    else if (value && this.title) this.title.setText(value);
+    if (!value && this.title) {
+      this.remove(this.title.textObj, true);
+      this.title = undefined;
+    } else if (value && this.title) this.title.setText(value);
     else if (value) {
       this.title = new GameText(this.scene, 0, 0, value, {
-        textType: "bitmap", fontKey: "medievalSharp", fontSize: this.props.fontSize ?? 18,
+        textType: "bitmap",
+        fontKey: "medievalSharp",
+        fontSize: this.props.fontSize ?? 18,
       });
       this.slots.unshift(this.title.textObj);
       this.addAt(this.title.textObj, Math.min(1, this.list.length));
@@ -91,10 +161,16 @@ export class Panel extends UIComponent<PanelProps, Record<string, never>> {
     const py = typeof pad === "number" ? pad : pad.y;
     const x = -this.props.width / 2 + px;
     let y = -this.props.height / 2 + py;
-    if (this.title) { this.title.setPosition(x, y); y += this.title.textObj.height + py / 2; }
+    if (this.title) {
+      this.title.setPosition(x, y);
+      y += this.title.textObj.height + py / 2;
+    }
     for (const slot of this.slots) {
       if (slot === this.title?.textObj) continue;
-      const positioned = slot as Phaser.GameObjects.GameObject & { setPosition(x: number, y: number): unknown; displayHeight?: number };
+      const positioned = slot as Phaser.GameObjects.GameObject & {
+        setPosition(x: number, y: number): unknown;
+        displayHeight?: number;
+      };
       if (slot === this.props.subheader) {
         positioned.setPosition(0, this.props.subheaderY ?? y);
       } else {

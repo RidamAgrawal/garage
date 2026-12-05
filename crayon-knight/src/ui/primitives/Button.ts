@@ -20,7 +20,13 @@ export interface ButtonProps {
   fontSize?: number;
   fontWeight?: string;
   textStyles?: GameTextStyle;
-  shadow?: { color?: number; alpha?: number; x?: number; y?: number; blur?: number };
+  shadow?: {
+    color?: number;
+    alpha?: number;
+    x?: number;
+    y?: number;
+    blur?: number;
+  };
   prefix?: Phaser.GameObjects.GameObject;
   suffix?: Phaser.GameObjects.GameObject;
   badge?: Phaser.GameObjects.GameObject;
@@ -32,7 +38,13 @@ export interface ButtonProps {
   hitScale?: number;
   interactiveProps?: Phaser.Types.Input.InputConfiguration;
 }
-export interface ButtonEvents { click: () => void; hover: () => void; out: () => void; press: () => void; release: () => void }
+export interface ButtonEvents {
+  click: () => void;
+  hover: () => void;
+  out: () => void;
+  press: () => void;
+  release: () => void;
+}
 
 export class Button extends UIComponent<ButtonProps, ButtonEvents> {
   protected background: Phaser.GameObjects.Graphics;
@@ -50,7 +62,10 @@ export class Button extends UIComponent<ButtonProps, ButtonEvents> {
     super(scene, x, y, props);
     this.background = scene.add.graphics();
     this.add(this.background);
-    this.label = new GameText(scene, 0, 0, props.label ?? "", { textType: "dynamic-bitmap", ...props.textStyles });
+    this.label = new GameText(scene, 0, 0, props.label ?? "", {
+      textType: "dynamic-bitmap",
+      ...props.textStyles,
+    });
     this.add(this.label.textObj);
     if (props.iconKey) {
       this.icon = scene.add.image(0, 0, props.iconKey);
@@ -101,10 +116,17 @@ export class Button extends UIComponent<ButtonProps, ButtonEvents> {
   protected onRender(changed: Partial<ButtonProps>): void {
     if (changed.label !== undefined) this.label.setText(this.props.label ?? "");
     if (changed.iconKey !== undefined) {
-      this.icon?.destroy(); this.icon = undefined;
-      if (this.props.iconKey) { this.icon = this.scene.add.image(0, 0, this.props.iconKey); this.add(this.icon); }
+      this.icon?.destroy();
+      this.icon = undefined;
+      if (this.props.iconKey) {
+        this.icon = this.scene.add.image(0, 0, this.props.iconKey);
+        this.add(this.icon);
+      }
     }
-    if (["prefix", "suffix", "badge", "badgeText"].some((key) => key in changed)) this.project(this.props);
+    if (
+      ["prefix", "suffix", "badge", "badgeText"].some((key) => key in changed)
+    )
+      this.project(this.props);
     if (["width", "height"].some((key) => key in changed)) {
       this.setSize(this.props.width, this.props.height);
     }
@@ -119,19 +141,49 @@ export class Button extends UIComponent<ButtonProps, ButtonEvents> {
     const y = -p.height / 2 + m;
     const width = p.width - 2 * m;
     const height = p.height - 2 * m;
-    if (p.shadow) { const s = p.shadow; this.background.fillStyle(s.color ?? 0x000000, s.alpha ?? 0.25); this.background.fillRoundedRect(x + (s.x ?? 2), y + (s.y ?? 3), width, height, (p.borderRadius ?? 0) + (s.blur ?? 0)); }
-    this.background.fillStyle(p.backgroundColor ?? UITheme.colors.wood, p.backgroundAlpha ?? 1);
+    if (p.shadow) {
+      const s = p.shadow;
+      this.background.fillStyle(s.color ?? 0x000000, s.alpha ?? 0.25);
+      this.background.fillRoundedRect(
+        x + (s.x ?? 2),
+        y + (s.y ?? 3),
+        width,
+        height,
+        (p.borderRadius ?? 0) + (s.blur ?? 0),
+      );
+    }
+    this.background.fillStyle(
+      p.backgroundColor ?? UITheme.colors.wood,
+      p.backgroundAlpha ?? 1,
+    );
     this.background.fillRoundedRect(x, y, width, height, p.borderRadius ?? 0);
-    if (p.borderWidth) { this.background.lineStyle(p.borderWidth, p.borderColor ?? UITheme.colors.ink); this.background.strokeRoundedRect(x, y, width, height, p.borderRadius ?? 0); }
+    if (p.borderWidth) {
+      this.background.lineStyle(
+        p.borderWidth,
+        p.borderColor ?? UITheme.colors.ink,
+      );
+      this.background.strokeRoundedRect(
+        x,
+        y,
+        width,
+        height,
+        p.borderRadius ?? 0,
+      );
+    }
     this.setAlpha(p.disabled ? 0.55 : 1);
     if (this.input) this.input.enabled = !p.disabled;
-    const pad = typeof p.padding === "number" ? p.padding : p.padding?.x ?? 0;
+    const pad = typeof p.padding === "number" ? p.padding : (p.padding?.x ?? 0);
     this.label.textObj.setPosition(pad ? -p.width / 2 + pad : 0, -5);
-    if (this.icon) this.icon.setPosition(p.iconPosition?.x ?? 0, p.iconPosition?.y ?? 0).setDisplaySize(p.iconSize ?? 24, p.iconSize ?? 24);
+    if (this.icon)
+      this.icon
+        .setPosition(p.iconPosition?.x ?? 0, p.iconPosition?.y ?? 0)
+        .setDisplaySize(p.iconSize ?? 24, p.iconSize ?? 24);
     this.layoutSlots();
   }
 
-  protected renderState(_state: ButtonState): void { this.refresh(); }
+  protected renderState(_state: ButtonState): void {
+    this.refresh();
+  }
 
   public override destroy(fromScene?: boolean): void {
     this.scene?.input.off("pointerdown", this.onPointerDown);
@@ -144,13 +196,25 @@ export class Button extends UIComponent<ButtonProps, ButtonEvents> {
   private project(props: ButtonProps): void {
     this.replaceSlot("prefix", props.prefix);
     this.replaceSlot("suffix", props.suffix);
-    this.replaceSlot("badge", props.badge ?? (props.badgeText ? new GameText(this.scene, 0, 0, props.badgeText, {
-      textType: "bitmap", fontKey: "medievalSharp", fontSize: props.fontSize ?? 10, color: "#ffd34d",
-    }).textObj.setOrigin(0.5) : undefined));
+    this.replaceSlot(
+      "badge",
+      props.badge ??
+        (props.badgeText
+          ? new GameText(this.scene, 0, 0, props.badgeText, {
+              textType: "bitmap",
+              fontKey: "medievalSharp",
+              fontSize: props.fontSize ?? 10,
+              color: "#ffd34d",
+            }).textObj.setOrigin(0.5)
+          : undefined),
+    );
     this.layoutSlots();
   }
 
-  private replaceSlot(key: "prefix" | "suffix" | "badge", value?: Phaser.GameObjects.GameObject): void {
+  private replaceSlot(
+    key: "prefix" | "suffix" | "badge",
+    value?: Phaser.GameObjects.GameObject,
+  ): void {
     const current = this[key];
     if (current === value) return;
     if (current) this.remove(current, true);
@@ -160,9 +224,19 @@ export class Button extends UIComponent<ButtonProps, ButtonEvents> {
 
   private layoutSlots(): void {
     const p = this.props;
-    const pad = typeof p.padding === "number" ? p.padding : p.padding?.x ?? 8;
-    const setPosition = (object: Phaser.GameObjects.GameObject | undefined, x: number, y: number) => {
-      (object as (Phaser.GameObjects.GameObject & { setPosition(x: number, y: number): unknown }) | undefined)?.setPosition(x, y);
+    const pad = typeof p.padding === "number" ? p.padding : (p.padding?.x ?? 8);
+    const setPosition = (
+      object: Phaser.GameObjects.GameObject | undefined,
+      x: number,
+      y: number,
+    ) => {
+      (
+        object as
+          | (Phaser.GameObjects.GameObject & {
+              setPosition(x: number, y: number): unknown;
+            })
+          | undefined
+      )?.setPosition(x, y);
     };
     setPosition(this.prefix, -p.width / 2 + pad + 12, 0);
     setPosition(this.suffix, p.width / 2 - pad - 12, 0);

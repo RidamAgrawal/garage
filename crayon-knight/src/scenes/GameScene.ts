@@ -194,7 +194,9 @@ export class GameScene extends Phaser.Scene {
     EventBus.on(EventKeys.PLAYER_DIED, this.handleGameOver, this);
     EventBus.on(EventKeys.ENEMY_DIED, this.handleEnemyDied, this);
     EventBus.on(EventKeys.PAUSE_REQUESTED, this.pauseGame, this);
-    this.escapeKey = this.input.keyboard?.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
+    this.escapeKey = this.input.keyboard?.addKey(
+      Phaser.Input.Keyboard.KeyCodes.ESC,
+    );
     this.escapeKey?.on("down", this.pauseGame, this);
     this.events.once("shutdown", this.shutdown, this);
 
@@ -291,7 +293,11 @@ export class GameScene extends Phaser.Scene {
   }
 
   private pauseGame(): void {
-    if (!this.scene.isActive(SceneKeys.GAME) || this.scene.isActive(SceneKeys.PAUSE)) return;
+    if (
+      !this.scene.isActive(SceneKeys.GAME) ||
+      this.scene.isActive(SceneKeys.PAUSE)
+    )
+      return;
     this.scene.pause(SceneKeys.GAME);
     this.scene.launch(SceneKeys.PAUSE);
   }

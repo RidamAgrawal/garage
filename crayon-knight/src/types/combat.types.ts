@@ -27,15 +27,9 @@ export interface AttackConfig {
   knockbackForce: number;
 }
 
-export type ProjectileShape =
-| "circle"
-| "rectangle";
+export type ProjectileShape = "circle" | "rectangle";
 export type AttackMode = "melee" | "contact" | "ranged";
-export type ProjectileBehavior =
-  | "linear"
-  | "arc"
-  | "bounce"
-  | "explosive";
+export type ProjectileBehavior = "linear" | "arc" | "bounce" | "explosive";
 
 interface ProjectileConfig {
   id: string;

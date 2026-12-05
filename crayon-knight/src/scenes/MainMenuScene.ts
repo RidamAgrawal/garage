@@ -42,16 +42,16 @@ export class MainMenuScene extends Phaser.Scene {
 
     new AssetPanel(this, centreX, centreY, {
       height: 416,
-      textureKey: 'woodTable',
+      textureKey: "woodTable",
       width: 720,
       frameMode: "tile-nine",
     });
 
     new AssetButton(this, centreX, centreY - 40, {
-      label: 'NEW GAME',
+      label: "NEW GAME",
       height: 64,
       width: 320,
-      textureKey: 'Button_Blue_3Slides',
+      textureKey: "Button_Blue_3Slides",
       mode: "three-slice",
       interactiveProps: { cursor: CURSORS.hand },
     }).on("click", () => this.scene.start(SceneKeys.GAME));
@@ -82,5 +82,4 @@ export class MainMenuScene extends Phaser.Scene {
       }
     }
   }
-
 }

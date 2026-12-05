@@ -95,11 +95,13 @@ export class ProjectileSystem {
     };
     EventBus.emit(EventKeys.PROJECTILE_EXPLODED, payload);
 
-    if (config.explodeAnimKey && this.scene.anims.exists(config.explodeAnimKey)) {
+    if (
+      config.explodeAnimKey &&
+      this.scene.anims.exists(config.explodeAnimKey)
+    ) {
       projectile.play(config.explodeAnimKey, true);
-      projectile.once(
-        Phaser.Animations.Events.ANIMATION_COMPLETE,
-        () => this.release(projectile),
+      projectile.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () =>
+        this.release(projectile),
       );
     } else {
       this.release(projectile);
@@ -107,9 +109,7 @@ export class ProjectileSystem {
   }
 
   release(projectile: Projectile): void {
-    projectile.removeAllListeners(
-      Phaser.Animations.Events.ANIMATION_COMPLETE,
-    );
+    projectile.removeAllListeners(Phaser.Animations.Events.ANIMATION_COMPLETE);
     const body = projectile.body as Phaser.Physics.Arcade.Body | null;
     if (body) {
       body.stop();
@@ -145,9 +145,7 @@ export class ProjectileSystem {
       .setPosition(x, y)
       .setScale(config.scale ?? 1);
     projectile.setActive(true).setVisible(true);
-    projectile.removeAllListeners(
-      Phaser.Animations.Events.ANIMATION_COMPLETE,
-    );
+    projectile.removeAllListeners(Phaser.Animations.Events.ANIMATION_COMPLETE);
 
     const body = projectile.body as Phaser.Physics.Arcade.Body;
     body.enable = true;
@@ -206,9 +204,7 @@ export class ProjectileSystem {
     );
     const fallbackFlightMs = Math.max(1, (distance / config.speed) * 1000);
     projectile.flightMs =
-      config.behavior === "bounce"
-        ? 1
-        : (config.flightMs ?? fallbackFlightMs);
+      config.behavior === "bounce" ? 1 : (config.flightMs ?? fallbackFlightMs);
   }
 
   private updateProjectile = (

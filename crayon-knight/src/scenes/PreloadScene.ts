@@ -59,10 +59,10 @@ export class PreloadScene extends Phaser.Scene {
     }
     this.loadTileSetImages();
     this.loadTileMapJson();
-        this.load.bitmapFont(
-        'medievalSharp',
-        'assets/fonts/medieval_sharp.png',
-        'assets/fonts/medieval_sharp.xml'
+    this.load.bitmapFont(
+      "medievalSharp",
+      "assets/fonts/medieval_sharp.png",
+      "assets/fonts/medieval_sharp.xml",
     );
   }
 
