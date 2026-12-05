@@ -13,7 +13,8 @@ import { CombatComponent } from "@/components/CombatComponent";
 import { EventBus } from "@/events/EventBus";
 import { EventKeys } from "@/constants/EventKeys";
 import type { Player } from "@/entities/player/Player";
-import { attachHealthBar } from "@/ui/HealthBar";
+import { ProgressBar } from "@/ui/primitives/ProgressBar";
+import { EnemyBarBinder } from "@/ui/controllers/EnemyBarBinder";
 import { ELEVATION_CONFIG, type EnemyConfig } from "@/config/BalanceConfig";
 import { EnemyType } from "@/types/game.types";
 import type {
@@ -78,12 +79,12 @@ export class Enemy extends Entity {
 
     if (this.body) {
       const body = this.body as Phaser.Physics.Arcade.Body;
-      if('size' in config) {
+      if ("size" in config) {
         body.setSize(config.size.width, config.size.height);
       } else {
         body.setSize(40, 40);
       }
-      if('offset' in config) {
+      if ("offset" in config) {
         body.setOffset(config.offset.x, config.offset.y);
       } else {
         body.setOffset(76, 120);
@@ -93,7 +94,18 @@ export class Enemy extends Entity {
 
     // Components add karo — same pattern as Player
     this.health = new HealthComponent(config.maxHp);
-    attachHealthBar(this, config.barTop);
+    new EnemyBarBinder(
+      this,
+      new ProgressBar(scene, 0, 0, {
+        value: config.maxHp,
+        max: config.maxHp,
+        width: 192,
+        height: 18,
+        fillColor: 0xd94b4b,
+      }),
+      67,
+      config.barTop,
+    );
     this.movement = new MovementComponent(config.speed);
     this.combat = new CombatComponent({
       attackPower: config.attackPower,
@@ -173,7 +185,13 @@ export class Enemy extends Entity {
     const config = this.projectileConfig;
     const fire = () => {
       const target = this.target;
-      if (!config || !this.active || !target?.active || !this.body || !target.body)
+      if (
+        !config ||
+        !this.active ||
+        !target?.active ||
+        !this.body ||
+        !target.body
+      )
         return;
 
       const from = this.body as Phaser.Physics.Arcade.Body;
