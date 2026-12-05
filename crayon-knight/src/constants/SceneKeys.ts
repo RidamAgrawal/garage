@@ -9,4 +9,7 @@ export enum SceneKeys {
   GAME = "GAME",
   UI = "UI",
   GAME_OVER = "GAME_OVER",
+  PAUSE = "PAUSE",
+  OPTIONS = "OPTIONS",
+  UPGRADE = "UPGRADE",
 }

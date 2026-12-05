@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { SceneKeys } from "@/constants/SceneKeys";
-import { MenuButton } from "@/ui/MenuButton";
+import { AssetButton } from "@/ui/primitives/AssetButton";
+import { GameText } from "@/ui/GameText";
 import { runState } from "@/state/RunState";
 import { storageService } from "@/services/StorageService";
 import { PLAYER_CONFIG } from "@/config/BalanceConfig";
@@ -26,39 +27,34 @@ export class GameOverScene extends Phaser.Scene {
     this.add.rectangle(cx, cy, width, height, 0x000000, 0.75);
 
     // Main death text
-    this.add
-      .text(cx, cy - 140, "YOU DIED", {
-        fontSize: "44px",
-        fontFamily: "'Press Start 2P', monospace",
-        color: "#ef4444",
-        fontStyle: "bold",
-      })
-      .setOrigin(0.5);
+    new GameText(this, cx, cy - 140, "YOU DIED", {
+      textType: "bitmap",
+      fontKey: "medievalSharp",
+      fontSize: 44,
+      color: "#ef4444",
+    });
 
     // Stats
-    this.add
-      .text(cx, cy - 70, `Score: ${runState.score}`, {
-        fontSize: "16px",
-        fontFamily: "'Press Start 2P', monospace",
-        color: "#ffffff",
-      })
-      .setOrigin(0.5);
+    new GameText(this, cx, cy - 70, `Score: ${runState.score}`, {
+      textType: "bitmap",
+      fontKey: "medievalSharp",
+      fontSize: 20,
+      color: "#ffffff",
+    });
 
-    this.add
-      .text(cx, cy - 44, `Best: ${saved.highScore}`, {
-        fontSize: "16px",
-        fontFamily: "'Press Start 2P', monospace",
-        color: "#ffd700",
-      })
-      .setOrigin(0.5);
+    new GameText(this, cx, cy - 44, `Best: ${saved.highScore}`, {
+      textType: "bitmap",
+      fontKey: "medievalSharp",
+      fontSize: 20,
+      color: "#ffd700",
+    });
 
-    this.add
-      .text(cx, cy - 18, `Gold: ${runState.gold}`, {
-        fontSize: "16px",
-        fontFamily: "'Press Start 2P', monospace",
-        color: "#ffd700",
-      })
-      .setOrigin(0.5);
+    new GameText(this, cx, cy - 18, `Gold: ${runState.gold}`, {
+      textType: "bitmap",
+      fontKey: "medievalSharp",
+      fontSize: 20,
+      color: "#ffd700",
+    });
 
     const doRetry = () => {
       runState.reset(PLAYER_CONFIG.maxHp);
@@ -67,9 +63,21 @@ export class GameOverScene extends Phaser.Scene {
     };
 
     // Retry & Main Menu buttons
-    new MenuButton(this, cx, cy + 25, "RETRY", doRetry);
+    new AssetButton(this, cx, cy + 25, {
+      label: "RETRY",
+      width: 320,
+      height: 64,
+      textureKey: "Button_Blue_3Slides",
+      mode: "three-slice",
+    }).on("click", doRetry);
 
-    new MenuButton(this, cx, cy + 105, "MAIN MENU", () => {
+    new AssetButton(this, cx, cy + 105, {
+      label: "MAIN MENU",
+      width: 320,
+      height: 64,
+      textureKey: "Button_Blue_3Slides",
+      mode: "three-slice",
+    }).on("click", () => {
       runState.reset(PLAYER_CONFIG.maxHp);
       this.scene.stop(SceneKeys.GAME_OVER);
       this.scene.stop(SceneKeys.UI);

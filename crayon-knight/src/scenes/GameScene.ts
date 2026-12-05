@@ -35,6 +35,7 @@ export class GameScene extends Phaser.Scene {
   private islandResult!: IslandBuildResult;
   private projectileSystem!: ProjectileSystem;
   private lootSystem!: LootSystem;
+  private escapeKey?: Phaser.Input.Keyboard.Key;
 
   constructor() {
     super({ key: SceneKeys.GAME });
@@ -102,7 +103,8 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.overlap(
       this.player,
       this.projectileSystem.group,
-      this.handlePlayerProjectile as Phaser.Types.Physics.Arcade.ArcadePhysicsCallback,
+      this
+        .handlePlayerProjectile as Phaser.Types.Physics.Arcade.ArcadePhysicsCallback,
       undefined,
       this,
     );
@@ -191,6 +193,11 @@ export class GameScene extends Phaser.Scene {
     // ============================================================
     EventBus.on(EventKeys.PLAYER_DIED, this.handleGameOver, this);
     EventBus.on(EventKeys.ENEMY_DIED, this.handleEnemyDied, this);
+    EventBus.on(EventKeys.PAUSE_REQUESTED, this.pauseGame, this);
+    this.escapeKey = this.input.keyboard?.addKey(
+      Phaser.Input.Keyboard.KeyCodes.ESC,
+    );
+    this.escapeKey?.on("down", this.pauseGame, this);
     this.events.once("shutdown", this.shutdown, this);
 
     // Initial broadcasts
@@ -285,9 +292,21 @@ export class GameScene extends Phaser.Scene {
     this.scene.start(SceneKeys.GAME_OVER);
   }
 
+  private pauseGame(): void {
+    if (
+      !this.scene.isActive(SceneKeys.GAME) ||
+      this.scene.isActive(SceneKeys.PAUSE)
+    )
+      return;
+    this.scene.pause(SceneKeys.GAME);
+    this.scene.launch(SceneKeys.PAUSE);
+  }
+
   shutdown() {
     EventBus.off(EventKeys.PLAYER_DIED, this.handleGameOver, this);
     EventBus.off(EventKeys.ENEMY_DIED, this.handleEnemyDied, this);
+    EventBus.off(EventKeys.PAUSE_REQUESTED, this.pauseGame, this);
+    this.escapeKey?.off("down", this.pauseGame, this);
     EventBus.off(
       EventKeys.PROJECTILE_EXPLODED,
       this.handleProjectileExploded,
@@ -295,6 +314,7 @@ export class GameScene extends Phaser.Scene {
     );
     this.projectileSystem?.destroy();
     this.lootSystem?.destroy();
+    this.player?.getController()?.destroy();
     this.audioSystem.destroy();
   }
 

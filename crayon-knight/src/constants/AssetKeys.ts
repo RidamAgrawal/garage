@@ -496,12 +496,20 @@ export const TILESET_IMAGES: TilesetImageEntry[] = [
     path: "assets/UI Elements/Banners/Carved_9Slides.png",
   },
   {
+    key: "woodTable",
+    path: "assets/UI Elements/Banners/WoodTable.png",
+  },
+  {
     key: "Ribbon_Blue_3Slides",
     path: "assets/UI Elements/Ribbons/Ribbon_Blue_3Slides.png",
   },
   {
     key: "Button_Blue_3Slides",
     path: "assets/UI Elements/Buttons/Button_Blue_3Slides.png",
+  },
+  {
+    key: "Button_Blue",
+    path: "assets/UI Elements/Buttons/Button_Blue.png",
   },
   {
     key: "Button_Blue_3Slides_Pressed",
@@ -520,6 +528,10 @@ export const TILESET_IMAGES: TilesetImageEntry[] = [
     path: "assets/UI Elements/Buttons/SmallBlueRoundButton_Regular.png",
   },
   {
+    key: "SmallBlueRoundButton_Hover",
+    path: "assets/UI Elements/Buttons/SmallBlueRoundButton_Hover.png",
+  },
+  {
     key: "SmallBlueRoundButton_Pressed",
     path: "assets/UI Elements/Buttons/SmallBlueRoundButton_Pressed.png",
   },
@@ -530,6 +542,18 @@ export const TILESET_IMAGES: TilesetImageEntry[] = [
   {
     key: "TinyRoundBlueButton",
     path: "assets/UI Elements/Buttons/TinyRoundBlueButton.png",
+  },
+  {
+    key: "Button_Blue",
+    path: "assets/UI Elements/Buttons/Button_Blue.png",
+  },
+  {
+    key: "Button_Disable",
+    path: "assets/UI Elements/Buttons/Button_Disable.png",
+  },
+  {
+    key: "Button_Hover",
+    path: "assets/UI Elements/Buttons/Button_Hover.png",
   },
   {
     key: "BigBar_Base",
@@ -551,10 +575,17 @@ export const TILESET_IMAGES: TilesetImageEntry[] = [
   { key: "Cursor_2", path: "assets/UI Elements/Cursors/Cursor_02.png" },
   { key: "Cursor_3", path: "assets/UI Elements/Cursors/Cursor_03.png" },
   { key: "Cursor_4", path: "assets/UI Elements/Cursors/Cursor_04.png" },
-  { key: "minimize", path: "assets/UI Elements/Cursors/Minimize.png" },
-  { key: "maximize", path: "assets/UI Elements/Cursors/Maximize.png" },
+  { key: "pauseIcon", path: "assets/UI Elements/Icons/Icon_15.png" },
+  { key: "coinIcon", path: "assets/UI Elements/Icons/Icon_03.png" },
+  { key: "meatIcon", path: "assets/UI Elements/Icons/Icon_04.png" },
   { key: "swordIcon", path: "assets/UI Elements/Icons/Icon_05.png" },
   { key: "shieldIcon", path: "assets/UI Elements/Icons/Icon_06.png" },
+  { key: "playIcon", path: "assets/UI Elements/Icons/Icon_07.png" },
+  { key: "backIcon", path: "assets/UI Elements/Icons/Icon_08.png" },
+  { key: "closeIcon", path: "assets/UI Elements/Icons/Icon_09.png" },
+  { key: "logoWordmark", path: "assets/UI Elements/Icons/logo_wordmark2.png" },
+  { key: "minimize", path: "assets/UI Elements/Cursors/Minimize.png" },
+  { key: "maximize", path: "assets/UI Elements/Cursors/Maximize.png" },
   { key: "jumpIcon", path: "assets/UI Elements/Icons/Icon_13.png" },
 ];
 
