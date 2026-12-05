@@ -1,7 +1,8 @@
 import Phaser from "phaser";
 import { SceneKeys } from "@/constants/SceneKeys";
-import { BANNER_FRAMES } from "@/constants/AssetKeys";
-import { MenuButton } from "@/ui/MenuButton";
+import { CURSORS } from "@/ui/Cursors";
+import { AssetPanel } from "@/ui/primitives/AssetPanel";
+import { AssetButton } from "@/ui/primitives/AssetButton";
 
 /**
  * Main Menu Scene
@@ -20,9 +21,8 @@ export class MainMenuScene extends Phaser.Scene {
     // Background
     this.cameras.main.setBackgroundColor("#47aba9");
     this.tiledBackground("Carved_9Slides", width, height);
-    this.bannerPanel(centreX, centreY, 640, 448);
 
-    // Animated title
+    // title
     this.add
       .nineslice(
         centreX,
@@ -37,108 +37,35 @@ export class MainMenuScene extends Phaser.Scene {
         0,
       )
       .setScale(2);
-    this.createWaveTitle(centreX, centreY - 224, "CRAYON KNIGHT");
 
-    // Subtitle
-    this.add
-      .text(
-        centreX,
-        centreY - 110,
-        "A Rogue-Lite Dungeon Crawler\nFight through endless crayon-drawn\ndungeons. Die. Learn. Repeat.",
-        {
-          fontFamily: "Press Start 2P",
-          fontSize: "24px",
-          color: "#3b2a1a",
-          align: "center",
-          lineSpacing: 10,
-        },
-      )
-      .setOrigin(0.5);
+    this.add.image(centreX, centreY - 236, "logoWordmark");
 
-    new MenuButton(this, centreX, centreY - 40, "NEW GAME", () => {
-      this.scene.start(SceneKeys.GAME);
+    new AssetPanel(this, centreX, centreY, {
+      height: 416,
+      textureKey: 'woodTable',
+      width: 720,
+      frameMode: "tile-nine",
     });
 
-    new MenuButton(this, centreX, centreY + 40, "OPTIONS");
-
-    new MenuButton(this, centreX, centreY + 120, "QUIT GAME");
-  }
-
-  private createWaveTitle(x: number, y: number, text: string) {
-    const letters: { object: Phaser.GameObjects.Text; originalY: number }[] =
-      [];
-    const fontSize = 40;
-    const letterSpacing = 40;
-
-    // Create individual letters
-    for (let i = 0; i < text.length; i++) {
-      const progress = i / Math.max(text.length - 1, 1);
-      const color = this.getColorBetween("#2563eb", "#f97316", progress);
-
-      const letter = this.add
-        .text(x + i * letterSpacing, y, text[i], {
-          fontFamily: '"Press Start 2P"',
-          fontSize: `${fontSize}px`,
-          fontStyle: "normal",
-          color,
-        })
-        .setOrigin(0.5);
-
-      letters.push({
-        object: letter,
-        originalY: y,
-      });
-    }
-
-    // Center all letters
-    const totalWidth = (text.length - 1) * letterSpacing;
-
-    letters.forEach((item, i) => {
-      item.object.x = x - totalWidth / 2 + i * letterSpacing;
-
-      const letter = item.object;
-
-      this.tweens.add({
-        targets: letter,
-        y: item.originalY - 18,
-        scaleY: 1.2,
-        scaleX: 1.08,
-        duration: 450,
-        delay: i * 100,
-        ease: "Sine.InOut",
-        yoyo: true,
-        repeat: -1,
-      });
+    new AssetButton(this, centreX, centreY - 40, {
+      label: 'NEW GAME',
+      height: 64,
+      width: 320,
+      textureKey: 'Button_Blue_3Slides',
+      mode: "three-slice",
+      interactiveProps: { cursor: CURSORS.hand },
+    }).on("click", () => this.scene.start(SceneKeys.GAME));
+    new AssetButton(this, centreX, centreY + 40, {
+      label: "OPTIONS",
+      width: 320,
+      height: 64,
+      textureKey: "Button_Blue_3Slides",
+      mode: "three-slice",
+      interactiveProps: { cursor: CURSORS.hand },
+    }).on("click", () => {
+      if (this.scene.isActive(SceneKeys.OPTIONS)) return;
+      this.scene.launch(SceneKeys.OPTIONS, { callerKey: SceneKeys.MAIN_MENU });
     });
-
-    return letters;
-  }
-
-  private getColorBetween(
-    color1: string,
-    color2: string,
-    amount: number,
-  ): string {
-    const hex = (color: string) => {
-      const value = parseInt(color.replace("#", ""), 16);
-
-      return {
-        r: (value >> 16) & 255,
-        g: (value >> 8) & 255,
-        b: value & 255,
-      };
-    };
-
-    const a = hex(color1);
-    const b = hex(color2);
-
-    const r = Math.round(a.r + (b.r - a.r) * amount);
-    const g = Math.round(a.g + (b.g - a.g) * amount);
-    const bl = Math.round(a.b + (b.b - a.b) * amount);
-
-    return `#${[r, g, bl]
-      .map((v) => v.toString(16).padStart(2, "0"))
-      .join("")}`;
   }
 
   private tiledBackground(key: string, w: number, h: number): void {
@@ -156,59 +83,4 @@ export class MainMenuScene extends Phaser.Scene {
     }
   }
 
-  private bannerPanel(cx: number, cy: number, w: number, h: number): void {
-    const keys = Array.from(
-      { length: BANNER_FRAMES },
-      (_, i) => `banner_${String(i + 1).padStart(2, "0")}`,
-    );
-    const bands = [
-      [0, 2],
-      [3, 1],
-      [5, 2],
-    ];
-    const xs = [0, 128, w - 128],
-      ws = [128, w - 256, 128];
-    const ys = [0, 128, h - 128],
-      hs = [128, h - 256, 128];
-    const cells: { sprite: Phaser.GameObjects.TileSprite; f: string }[] = [];
-
-    for (let r = 0; r < 3; r++) {
-      for (let c = 0; c < 3; c++) {
-        const f = `b${r}${c}`;
-        for (const k of keys) {
-          const tex = this.textures.get(k);
-          if (!tex.has(f))
-            tex.add(
-              f,
-              0,
-              bands[c][0] * 64,
-              bands[r][0] * 64,
-              bands[c][1] * 64,
-              bands[r][1] * 64,
-            );
-        }
-        const sprite = this.add
-          .tileSprite(
-            cx - w / 2 + xs[c],
-            cy - h / 2 + ys[r],
-            ws[c],
-            hs[r],
-            keys[0],
-            f,
-          )
-          .setOrigin(0);
-        cells.push({ sprite, f });
-      }
-    }
-
-    let i = 0;
-    this.time.addEvent({
-      delay: 100, // ~10 fps, tune to taste
-      loop: true,
-      callback: () => {
-        i = (i + 1) % keys.length;
-        cells.forEach(({ sprite, f }) => sprite.setTexture(keys[i], f));
-      },
-    });
-  }
 }
