@@ -15,8 +15,8 @@ export class ProgressBar extends UIComponent<
   ProgressBarProps,
   Record<string, never>
 > {
-  private track: Phaser.GameObjects.Rectangle;
-  private fill: Phaser.GameObjects.Rectangle;
+  protected track: Phaser.GameObjects.Rectangle;
+  protected fill: Phaser.GameObjects.Rectangle;
   private segmentLines: Phaser.GameObjects.Rectangle[] = [];
 
   constructor(

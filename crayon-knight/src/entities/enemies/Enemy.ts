@@ -13,7 +13,7 @@ import { CombatComponent } from "@/components/CombatComponent";
 import { EventBus } from "@/events/EventBus";
 import { EventKeys } from "@/constants/EventKeys";
 import type { Player } from "@/entities/player/Player";
-import { ProgressBar } from "@/ui/primitives/ProgressBar";
+import { AssetProgressBar } from "@/ui/primitives/AssetProgressBar";
 import { EnemyBarBinder } from "@/ui/controllers/EnemyBarBinder";
 import { ELEVATION_CONFIG, type EnemyConfig } from "@/config/BalanceConfig";
 import { EnemyType } from "@/types/game.types";
@@ -96,11 +96,12 @@ export class Enemy extends Entity {
     this.health = new HealthComponent(config.maxHp);
     new EnemyBarBinder(
       this,
-      new ProgressBar(scene, 0, 0, {
+      new AssetProgressBar(scene, 0, 0, {
+        variant: "SmallBar",
         value: config.maxHp,
         max: config.maxHp,
         width: 192,
-        height: 18,
+        height: 24,
         fillColor: 0xd94b4b,
       }),
       67,

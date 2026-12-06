@@ -32,6 +32,8 @@ export class RibbonHeader extends UIComponent<
       64,
       0,
       0,
+      true,
+      false,
     );
     this.title = new GameText(scene, 0, 0, props.text, {
       textType: "bitmap",

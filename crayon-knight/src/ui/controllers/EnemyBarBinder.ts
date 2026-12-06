@@ -29,7 +29,7 @@ export class EnemyBarBinder {
     private width = 67,
     private headTop = 0.2,
   ) {
-    bar.setScale(0.35).setDepth(30);
+    bar.setScale(0.35, 1).setDepth(30);
     enemy.scene.events.on("postupdate", this.sync);
     enemy.once("destroy", this.destroy, this);
     this.sync();
