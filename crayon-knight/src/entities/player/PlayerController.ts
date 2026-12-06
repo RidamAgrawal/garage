@@ -1,4 +1,7 @@
 import Phaser from "phaser";
+import { EventBus } from "@/events/EventBus";
+import { EventKeys } from "@/constants/EventKeys";
+import type { TouchInputPayload } from "@/types/input.types";
 
 /**
  * PlayerController handles input for the player.
@@ -13,6 +16,8 @@ export class PlayerController {
   private defenseKeyL: Phaser.Input.Keyboard.Key;
   private jumpKey: Phaser.Input.Keyboard.Key;
   private specialKey: Phaser.Input.Keyboard.Key;
+  private virtualHeld = new Set<string>();
+  private virtualPressed = new Set<string>();
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
@@ -44,6 +49,7 @@ export class PlayerController {
     this.specialKey = this.scene.input.keyboard.addKey(
       Phaser.Input.Keyboard.KeyCodes.X,
     );
+    EventBus.on(EventKeys.TOUCH_INPUT, this.onTouchInput);
   }
 
   /**
@@ -53,15 +59,31 @@ export class PlayerController {
     let dirX = 0;
     let dirY = 0;
 
-    if (this.cursors.left.isDown || this.wasd.left.isDown) {
+    if (
+      this.cursors.left.isDown ||
+      this.wasd.left.isDown ||
+      this.virtualHeld.has("left")
+    ) {
       dirX = -1;
-    } else if (this.cursors.right.isDown || this.wasd.right.isDown) {
+    } else if (
+      this.cursors.right.isDown ||
+      this.wasd.right.isDown ||
+      this.virtualHeld.has("right")
+    ) {
       dirX = 1;
     }
 
-    if (this.cursors.up.isDown || this.wasd.up.isDown) {
+    if (
+      this.cursors.up.isDown ||
+      this.wasd.up.isDown ||
+      this.virtualHeld.has("up")
+    ) {
       dirY = -1;
-    } else if (this.cursors.down.isDown || this.wasd.down.isDown) {
+    } else if (
+      this.cursors.down.isDown ||
+      this.wasd.down.isDown ||
+      this.virtualHeld.has("down")
+    ) {
       dirY = 1;
     }
 
@@ -74,7 +96,8 @@ export class PlayerController {
   isAttackPressed(): boolean {
     return (
       Phaser.Input.Keyboard.JustDown(this.attackKey) ||
-      Phaser.Input.Keyboard.JustDown(this.specialKey)
+      Phaser.Input.Keyboard.JustDown(this.specialKey) ||
+      this.consumeVirtual("attack", "special")
     );
   }
 
@@ -82,14 +105,20 @@ export class PlayerController {
    * Check if special attack was just pressed.
    */
   isSpecialPressed(): boolean {
-    return Phaser.Input.Keyboard.JustDown(this.specialKey);
+    return (
+      Phaser.Input.Keyboard.JustDown(this.specialKey) ||
+      this.consumeVirtual("special")
+    );
   }
 
   /**
    * Check if jump was just pressed.
    */
   isJumpJustPressed(): boolean {
-    return Phaser.Input.Keyboard.JustDown(this.jumpKey);
+    return (
+      Phaser.Input.Keyboard.JustDown(this.jumpKey) ||
+      this.consumeVirtual("jump")
+    );
   }
 
   /**
@@ -98,7 +127,8 @@ export class PlayerController {
   isDefensePressed(): boolean {
     return (
       Phaser.Input.Keyboard.JustDown(this.defenseKey) ||
-      Phaser.Input.Keyboard.JustDown(this.defenseKeyL)
+      Phaser.Input.Keyboard.JustDown(this.defenseKeyL) ||
+      this.consumeVirtual("defend")
     );
   }
 
@@ -106,13 +136,37 @@ export class PlayerController {
    * Check if defense is currently held down
    */
   isDefenseDown(): boolean {
-    return this.defenseKey.isDown || this.defenseKeyL.isDown;
+    return (
+      this.defenseKey.isDown ||
+      this.defenseKeyL.isDown ||
+      this.virtualHeld.has("defend")
+    );
+  }
+
+  private onTouchInput = (input: TouchInputPayload): void => {
+    if (input.down) {
+      if (!this.virtualHeld.has(input.action))
+        this.virtualPressed.add(input.action);
+      this.virtualHeld.add(input.action);
+    } else {
+      this.virtualHeld.delete(input.action);
+    }
+  };
+
+  private consumeVirtual(...actions: string[]): boolean {
+    for (const action of actions) {
+      if (this.virtualPressed.delete(action)) return true;
+    }
+    return false;
   }
 
   /**
    * Cleanup resources.
    */
   destroy(): void {
+    EventBus.off(EventKeys.TOUCH_INPUT, this.onTouchInput);
+    this.virtualHeld.clear();
+    this.virtualPressed.clear();
     this.scene.input.keyboard?.removeKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
     this.scene.input.keyboard?.removeKey(Phaser.Input.Keyboard.KeyCodes.SHIFT);
     this.scene.input.keyboard?.removeKey(Phaser.Input.Keyboard.KeyCodes.L);
