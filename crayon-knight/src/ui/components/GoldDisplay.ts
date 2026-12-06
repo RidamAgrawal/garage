@@ -24,6 +24,7 @@ export class GoldDisplay extends UIComponent<
       fontSize: 18,
       color: "#ffd700",
     });
+    this.text.textObj.setOrigin(0, 0.5);
     this.add(this.text.textObj);
     this.onRender({});
   }

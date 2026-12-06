@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import { SceneKeys } from "@/constants/SceneKeys";
-import { ProgressBar } from "@/ui/primitives/ProgressBar";
+import { AssetProgressBar } from "@/ui/primitives/AssetProgressBar";
 import { GoldDisplay } from "@/ui/components/GoldDisplay";
 import { TouchPad } from "@/ui/components/TouchPad";
 import { AssetButton } from "@/ui/primitives/AssetButton";
@@ -9,6 +9,7 @@ import { TouchInputController } from "@/ui/controllers/TouchInputController";
 import { CURSORS } from "@/ui/Cursors";
 import { PLAYER_CONFIG } from "@/config/BalanceConfig";
 import { GameText } from "@/ui/GameText";
+import { GameConfig } from "@/config/GameConfig";
 
 /**
  * UI Scene
@@ -16,7 +17,8 @@ import { GameText } from "@/ui/GameText";
  * EventBus ke through communication karta hai.
  */
 export class UIScene extends Phaser.Scene {
-  private healthBar!: ProgressBar;
+  private isDebug = Boolean(GameConfig.physics?.arcade?.debug || this.physics?.world?.drawDebug);
+  private healthBar!: AssetProgressBar;
   private goldDisplay!: GoldDisplay;
   private hudController?: HudController;
   private touchPad?: TouchPad;
@@ -24,6 +26,8 @@ export class UIScene extends Phaser.Scene {
   private pauseButton?: AssetButton;
   private fullscreenButton?: AssetButton;
   private onResize?: () => void;
+  private debugGraphics?: Phaser.GameObjects.Graphics;
+  private debugTargets: Array<{ getBounds: () => Phaser.Geom.Rectangle }> = [];
 
   constructor() {
     super({ key: SceneKeys.UI });
@@ -31,7 +35,8 @@ export class UIScene extends Phaser.Scene {
 
   create() {
     // Create UI components at fixed positions
-    this.healthBar = new ProgressBar(this, 20, 20, {
+    this.healthBar = new AssetProgressBar(this, 20, 20, {
+      variant: "BigBar",
       value: PLAYER_CONFIG.maxHp,
       max: PLAYER_CONFIG.maxHp,
       width: 192,
@@ -45,6 +50,7 @@ export class UIScene extends Phaser.Scene {
       fontSize: 16,
       color: "#ffffff",
     });
+    score.textObj.setOrigin(0, 0.5);
     const pause = new AssetButton(this, 0, 0, {
       label: "",
       iconKey: "pauseIcon",
@@ -94,6 +100,18 @@ export class UIScene extends Phaser.Scene {
       this.touchController = new TouchInputController(this.touchPad);
     }
     this.addFullscreenButton();
+    if (this.isDebug) {
+      this.debugTargets = [
+        this.healthBar,
+        this.goldDisplay,
+        score.textObj,
+        pause,
+        ...(this.fullscreenButton ? [this.fullscreenButton] : []),
+      ];
+      this.debugGraphics = this.add.graphics().setDepth(1000);
+      this.scale.on("resize", this.syncDebugBounds);
+      this.syncDebugBounds();
+    }
 
     // UI scene ka camera game world ko follow nahi karega
     // Yeh fixed position pe rahega — HUD style
@@ -104,6 +122,7 @@ export class UIScene extends Phaser.Scene {
 
   shutdown() {
     if (this.onResize) this.scale.off("resize", this.onResize);
+    this.scale.off("resize", this.syncDebugBounds);
     this.hudController?.destroy();
     this.touchController?.destroy();
     this.healthBar?.destroy();
@@ -149,7 +168,7 @@ export class UIScene extends Phaser.Scene {
         height: 2 * radius,
         iconSize: radius * 0.75,
       });
-      button.setPosition(width - 3 * radius, 36 * unit);
+      button.setPosition(width - 36 * unit - 2 * radius - 8 * unit, 36 * unit);
     };
     place();
     this.scale.on("resize", place);
@@ -162,4 +181,15 @@ export class UIScene extends Phaser.Scene {
       this.scale.off("leavefullscreen", syncIcon);
     });
   }
+
+  private syncDebugBounds = (): void => {
+    if (!this.debugGraphics) return;
+    const colors = [0xff0000, 0xffff00, 0x00ffff, 0xff00ff, 0xff8800];
+    this.debugGraphics.clear();
+    this.debugTargets.forEach((target, index) => {
+      const bounds = target.getBounds();
+      this.debugGraphics?.lineStyle(2, colors[index % colors.length], 1);
+      this.debugGraphics?.strokeRect(bounds.x, bounds.y, bounds.width, bounds.height);
+    });
+  };
 }
