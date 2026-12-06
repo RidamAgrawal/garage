@@ -145,7 +145,15 @@ export class TouchPad extends UIComponent<TouchPadProps, TouchPadEvents> {
   };
 
   private releaseAll(): void {
-    for (const action of ["left", "right", "up", "down"] as const)
+    for (const action of [
+      "left",
+      "right",
+      "up",
+      "down",
+      "attack",
+      "defend",
+      "jump",
+    ] as const)
       this.emit("inputUp", action);
   }
 

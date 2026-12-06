@@ -110,7 +110,18 @@ export class Button extends UIComponent<ButtonProps, ButtonEvents> {
   };
 
   private containsPointer(pointer: Phaser.Input.Pointer): boolean {
-    return this.getBounds().contains(pointer.x, pointer.y);
+    const bounds = this.getBounds();
+    const scale = Math.max(0, this.props.hitScale ?? 1);
+    const width = bounds.width * scale;
+    const height = bounds.height * scale;
+    const left = bounds.x + (bounds.width - width) / 2;
+    const top = bounds.y + (bounds.height - height) / 2;
+    return (
+      pointer.x >= left &&
+      pointer.x <= left + width &&
+      pointer.y >= top &&
+      pointer.y <= top + height
+    );
   }
 
   protected onRender(changed: Partial<ButtonProps>): void {

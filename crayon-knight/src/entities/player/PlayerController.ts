@@ -150,7 +150,6 @@ export class PlayerController {
       this.virtualHeld.add(input.action);
     } else {
       this.virtualHeld.delete(input.action);
-      this.virtualPressed.delete(input.action);
     }
   };
 

@@ -77,15 +77,19 @@ export class Panel extends UIComponent<PanelProps, Record<string, never>> {
     const p = this.props;
     const margin = p.margin ?? 0;
     const radius = Math.max(0, p.borderRadius ?? 0);
+    const x = -p.width / 2 + margin;
+    const y = -p.height / 2 + margin;
+    const width = p.width - 2 * margin;
+    const height = p.height - 2 * margin;
     this.background.clear();
     if (p.shadow) {
       const s = p.shadow;
       this.background.fillStyle(s.color ?? 0x000000, s.alpha ?? 0.25);
       this.background.fillRoundedRect(
-        margin + (s.x ?? 4),
-        margin + (s.y ?? 5),
-        p.width - 2 * margin,
-        p.height - 2 * margin,
+        x + (s.x ?? 4),
+        y + (s.y ?? 5),
+        width,
+        height,
         radius + (s.blur ?? 0),
       );
     }
@@ -94,10 +98,10 @@ export class Panel extends UIComponent<PanelProps, Record<string, never>> {
       p.backgroundAlpha ?? 1,
     );
     this.background.fillRoundedRect(
-      margin,
-      margin,
-      p.width - 2 * margin,
-      p.height - 2 * margin,
+      x,
+      y,
+      width,
+      height,
       radius,
     );
     if (p.borderWidth) {
@@ -107,10 +111,10 @@ export class Panel extends UIComponent<PanelProps, Record<string, never>> {
         1,
       );
       this.background.strokeRoundedRect(
-        margin,
-        margin,
-        p.width - 2 * margin,
-        p.height - 2 * margin,
+        x,
+        y,
+        width,
+        height,
         radius,
       );
     }
