@@ -19,11 +19,17 @@ export enum TerrainType {
   ELEVATED = 2,
 }
 
+export interface GameStartData {
+  mapType?: "infinite" | "procedural" | "tiled";
+  seed?: number;
+}
+
 export enum EnemyType {
   SKELETON = "skeleton",
   SLIME = "slime",
   BOMBFISH = "bombfish",
   GOBLIN = "goblin",
+  TROLL = "troll",
   GNOME = "gnome",
   LANCER = "lancer",
   HARPOON_FISH = "harpoonfish",
@@ -81,4 +87,9 @@ export interface AnimatedTile {
   baseIndex: number;
   frameStep: number;
   frameCount: number;
+}
+
+export enum BoundaryType {
+  CLIFF = "cliff",
+  SHORE = "shore",
 }

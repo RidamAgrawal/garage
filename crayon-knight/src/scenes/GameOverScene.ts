@@ -5,14 +5,21 @@ import { GameText } from "@/ui/GameText";
 import { runState } from "@/state/RunState";
 import { storageService } from "@/services/StorageService";
 import { PLAYER_CONFIG } from "@/config/BalanceConfig";
+import type { GameStartData } from "@/types/game.types";
 
 /**
  * Game Over Scene
  * Jab player mar jata hai tab yeh scene dikhaya jata hai.
  */
 export class GameOverScene extends Phaser.Scene {
+  private startData?: GameStartData;
+
   constructor() {
     super({ key: SceneKeys.GAME_OVER });
+  }
+
+  init(data?: GameStartData) {
+    this.startData = data;
   }
 
   create() {
@@ -59,7 +66,7 @@ export class GameOverScene extends Phaser.Scene {
     const doRetry = () => {
       runState.reset(PLAYER_CONFIG.maxHp);
       this.scene.stop(SceneKeys.GAME_OVER);
-      this.scene.start(SceneKeys.GAME);
+      this.scene.start(SceneKeys.GAME, this.startData);
     };
 
     // Retry & Main Menu buttons

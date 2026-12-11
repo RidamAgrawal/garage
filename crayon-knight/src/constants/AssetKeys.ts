@@ -457,6 +457,8 @@ export const TILESET_IMAGES: TilesetImageEntry[] = [
   { key: "Tilemap_color3", path: "assets/tilesets/Tilemap_color3.png" },
   { key: "Tilemap_color4", path: "assets/tilesets/Tilemap_color4.png" },
   { key: "Tilemap_color5", path: "assets/tilesets/Tilemap_color5.png" },
+  { key: "Tilemap_color6", path: "assets/tilesets/Tilemap_color6.png" },
+  { key: "Tilemap_color7", path: "assets/tilesets/Tilemap_color7.png" },
   { key: "Tilemap_Elevation", path: "assets/tilesets/Tilemap_Elevation.png" },
   { key: "Tilemap_Flat", path: "assets/tilesets/Tilemap_Flat.png" },
   { key: "Tilemap_zindex", path: "assets/tilesets/Tilemap_zindex.png" },

@@ -8,6 +8,7 @@ import type {
   ProjectileExplodedPayload,
   ProjectileFireRequest,
 } from "@/types/combat.types";
+import { BoundaryType } from "@/types/game.types";
 
 type ProjectileState = "linear" | "flight" | "fuse" | "exploding";
 
@@ -65,7 +66,7 @@ export class ProjectileSystem {
       boundaries,
       (projectile) => this.release(projectile as Projectile),
       (_projectile, wall) =>
-        (wall as Phaser.GameObjects.Zone).getData("boundaryType") === "cliff",
+        (wall as Phaser.GameObjects.Zone).getData("boundaryType") === BoundaryType.CLIFF,
     );
   }
 

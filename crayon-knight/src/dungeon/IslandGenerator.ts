@@ -1,6 +1,13 @@
 import Phaser from "phaser";
 import {
+  ELEVATED_AUTOTILE,
+  FLAT_AUTOTILE,
+  cliffTileIndex,
+  get3x3Index,
+} from "@/dungeon/Autotile";
+import {
   AnimatedTile,
+  BoundaryType,
   EnemyType,
   IslandBuildResult,
   TerrainType,
@@ -289,39 +296,13 @@ export class IslandGenerator {
               frameCount: 16,
             });
           }
-          const flatIdx = this.get3x3Index(x, y, isLand, {
-            tl: 0,
-            t: 1,
-            tr: 2,
-            l: 9,
-            c: 10,
-            r: 11,
-            bl: 18,
-            b: 19,
-            br: 20,
-            topCap: 3,
-            verticalMiddleCap: 12,
-            bottomCap: 21,
-            leftCap: 27,
-            horizontalMiddleCap: 28,
-            rightCap: 29,
-            roundCap: 35,
-          });
+          const flatIdx = get3x3Index(x, y, isLand, FLAT_AUTOTILE);
           flatLayer.putTileAt(tsFlat.firstgid + flatIdx, x, y);
         }
 
         // Layer 8: Elevated Ground Cliff (cliff face when elevated drops down to flat)
         if (isElev(x, y - 1) && !isElev(x, y) && currentLand) {
-          const isCliffLeft = !isElev(x - 1, y - 1);
-          const isCliffRight = !isElev(x + 1, y - 1);
-          const cliffIdx =
-            isCliffLeft && isCliffRight
-              ? 44
-              : isCliffLeft
-                ? 41
-                : isCliffRight
-                  ? 43
-                  : 42;
+          const cliffIdx = cliffTileIndex(isElev, x, y);
           cliffLayer.putTileAt(tsElev.firstgid + cliffIdx, x, y);
 
           // Layer 7: Shadow (cast under cliff face)
@@ -333,24 +314,7 @@ export class IslandGenerator {
 
         // Layer 9: Elevated Ground (plateau surface 3x3 autotile)
         if (isElev(x, y)) {
-          const elevIdx = this.get3x3Index(x, y, isElev, {
-            tl: 5,
-            t: 6,
-            tr: 7,
-            l: 14,
-            c: 15,
-            r: 16,
-            bl: 23,
-            b: 24,
-            br: 25,
-            topCap: 8,
-            verticalMiddleCap: 17,
-            bottomCap: 26,
-            leftCap: 32,
-            horizontalMiddleCap: 33,
-            rightCap: 34,
-            roundCap: 35,
-          });
+          const elevIdx = get3x3Index(x, y, isElev, ELEVATED_AUTOTILE);
           elevLayer.putTileAt(tsElev.firstgid + elevIdx, x, y);
         }
       }
@@ -434,56 +398,6 @@ export class IslandGenerator {
     }
 
     return grid;
-  }
-
-  /** Standard 3x3 autotile lookup */
-  private get3x3Index(
-    x: number,
-    y: number,
-    check: (x: number, y: number) => boolean,
-    idx: {
-      tl: number;
-      t: number;
-      tr: number;
-      l: number;
-      c: number;
-      r: number;
-      bl: number;
-      b: number;
-      br: number;
-      topCap: number;
-      verticalMiddleCap: number;
-      bottomCap: number;
-      leftCap: number;
-      horizontalMiddleCap: number;
-      rightCap: number;
-      roundCap: number;
-    },
-  ): number {
-    const hasT = check(x, y - 1);
-    const hasB = check(x, y + 1);
-    const hasL = check(x - 1, y);
-    const hasR = check(x + 1, y);
-
-    if (!hasT && !hasL && !hasR && !hasB) return idx.roundCap;
-    if (!hasT && !hasL && !hasR && hasB) return idx.topCap;
-    if (hasT && !hasL && !hasR && !hasB) return idx.bottomCap;
-    if (!hasT && !hasL && hasR && !hasB) return idx.leftCap;
-    if (!hasT && hasL && !hasR && !hasB) return idx.rightCap;
-
-    // 1-tile wide middle corridors (opposite sides bordered)
-    if (!hasL && !hasR) return idx.verticalMiddleCap;
-    if (!hasT && !hasB) return idx.horizontalMiddleCap;
-
-    if (!hasT && !hasL) return idx.tl;
-    if (!hasT && !hasR) return idx.tr;
-    if (!hasT) return idx.t;
-    if (!hasB && !hasL) return idx.bl;
-    if (!hasB && !hasR) return idx.br;
-    if (!hasB) return idx.b;
-    if (!hasL) return idx.l;
-    if (!hasR) return idx.r;
-    return idx.c;
   }
 
   /** Scatter animated water rocks in offshore water */
@@ -595,7 +509,7 @@ export class IslandGenerator {
       cy: number,
       w: number,
       h: number,
-      boundaryType: "cliff" | "shore" = "cliff",
+      boundaryType: BoundaryType = BoundaryType.CLIFF,
     ) => {
       const zone = scene.add.zone(cx, cy, w, h);
       zone.setData("boundaryType", boundaryType);
@@ -638,7 +552,7 @@ export class IslandGenerator {
             land(x - 1, y) ||
             land(x + 1, y)
           ) {
-            add(x * ts + ts / 2, y * ts + ts / 2, ts, ts, "shore");
+            add(x * ts + ts / 2, y * ts + ts / 2, ts, ts, BoundaryType.SHORE);
           }
         }
       }
