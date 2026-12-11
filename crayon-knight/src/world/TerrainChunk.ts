@@ -12,11 +12,13 @@ import {
   get3x3Index,
 } from "@/dungeon/Autotile";
 import { chunkSeed, mulberry32 } from "@/world/PerlinNoise";
+import { collectLandMasks, landTransitionFrame } from "@/world/LandTransitions";
 import type { TerrainSampler } from "@/world/TerrainSampler";
 import {
   BIOME_TILESET_KEYS,
   ELEVATION_TILESET_KEY,
   FOAM_TILESET_KEY,
+  LAND_TRANSITIONS_KEY,
   ROCKS_TILESET_KEY,
   SHADOW_TILESET_KEY,
   WORLD_CONFIG,
@@ -41,6 +43,13 @@ const LAYER = {
 } as const;
 
 type LayerDef = (typeof LAYER)[keyof typeof LAYER];
+
+const flatLayers = BIOME_TILESET_KEYS.map((_, biome) =>
+  biome === 0 ? LAYER.FLAT : { name: `flat-biome-${biome}`, depth: LAYER.FLAT.depth },
+);
+const blendLayers = BIOME_TILESET_KEYS.map((_, i) => ({
+  name: `land-blend-${i}`, depth: LAYER.FLAT.depth + (i + 1) * 0.1,
+}));
 
 export interface ChunkEnemySpawn {
   /** Stable within the chunk: lets WorldManager remember which spawns were killed. */
@@ -106,13 +115,12 @@ export class TerrainChunk {
         : sampler.terrainAtTile(tx0 + x, ty0 + y);
     const isLand = (x: number, y: number) => at(x, y) !== TerrainType.WATER;
     const isElev = (x: number, y: number) => at(x, y) === TerrainType.ELEVATED;
-    const biomeOf = (x: number, y: number) => biomes[idx(x, y)];
     // A cliff face sits on the FLAT row directly below a plateau tile (same rule as IslandGenerator).
     const isCliff = (x: number, y: number) => isElev(x, y - 1) && !isElev(x, y) && isLand(x, y);
 
     this.map = scene.make.tilemap({ tileWidth: ts, tileHeight: ts, width: N, height: N });
 
-    const baseSheet = BIOME_TILESET_KEYS[0];
+    const masks = new Uint8Array(BIOME_TILESET_KEYS.length);
 
     for (let y = 0; y < N; y++) {
       for (let x = 0; x < N; x++) {
@@ -126,29 +134,21 @@ export class TerrainChunk {
           this.putFoam(LAYER.FOAM_BOTTOM, FOAM_TILE.LAND_EDGE, x, y);
         }
 
-        // Only the rounded biome edges need grass underneath. Center tiles are opaque.
-        const biome = biomeOf(x, y);
-        let needsGrass = true;
-        if (biome > 0) {
-          const sheet = BIOME_TILESET_KEYS[biome];
-          const sameBiomeLand = (ax: number, ay: number) =>
-            isLand(ax, ay) && biomeOf(ax, ay) === biome;
-          const index = get3x3Index(x, y, sameBiomeLand, FLAT_AUTOTILE);
-          needsGrass = index !== FLAT_AUTOTILE.c;
-          this.layer({ name: `flat-biome-${biome}`, depth: 5 + biome * 0.1 }, sheet).putTileAt(
-            tilesetFirstGid(sheet) + index,
-            x,
-            y,
-            false,
+        const cell = idx(x, y);
+        const biome = biomes[cell];
+        const sheet = BIOME_TILESET_KEYS[biome];
+        const index = get3x3Index(x, y, isLand, FLAT_AUTOTILE);
+        this.layer(flatLayers[biome], sheet).putTileAt(tilesetFirstGid(sheet) + index, x, y, false);
+
+        collectLandMasks(terrain, biomes, cell, span, masks);
+        let overlaps = 0;
+        for (let owner = biome + 1; owner < masks.length; owner++) {
+          if (!masks[owner]) continue;
+          // Different materials share the atlas and layer unless they overlap in this cell.
+          this.layer(blendLayers[overlaps], LAND_TRANSITIONS_KEY).putTileAt(
+            tilesetFirstGid(LAND_TRANSITIONS_KEY) + landTransitionFrame(owner, masks[owner]), x, y, false,
           );
-        }
-        if (needsGrass) {
-          this.layer(LAYER.FLAT, baseSheet).putTileAt(
-            tilesetFirstGid(baseSheet) + get3x3Index(x, y, isLand, FLAT_AUTOTILE),
-            x,
-            y,
-            false,
-          );
+          overlaps++;
         }
 
         if (isElev(x, y)) {

@@ -3,6 +3,7 @@ import type { Enemy } from "@/entities/enemies/Enemy";
 import type { SpawnManager } from "@/systems/SpawnManager";
 import { TerrainType } from "@/types/game.types";
 import { TerrainChunk, chunkKey } from "@/world/TerrainChunk";
+import { bakeLandTransitions } from "@/world/LandTransitions";
 import { TerrainSampler, type TilePoint } from "@/world/TerrainSampler";
 import { WORLD_CONFIG } from "@/world/WorldConfig";
 
@@ -62,6 +63,7 @@ export class WorldManager {
     this.scene = scene;
     this.destroyed = false;
     this.animationFrame = -1;
+    bakeLandTransitions(scene.textures);
     this.sampler = new TerrainSampler(seed);
     const spawn = this.sampler.findSafeSpawn();
     if (!spawn) throw new Error(`[World] No safe spawn found for seed ${seed}`);

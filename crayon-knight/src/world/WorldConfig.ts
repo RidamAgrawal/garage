@@ -95,11 +95,7 @@ export const WORLD_CONFIG: WorldConfig = {
   },
 };
 
-/**
- * Flat-ground sheet per biome index. Index 0 is the base layer drawn under every land tile;
- * higher biomes are drawn as autotiled overlays so land biomes blend with rounded edges.
- * IslandGenerator currently uses Tilemap_color3 for flat ground.
- */
+/** Higher indices paint over lower ones at flat land boundaries. Sand keeps its full shore tile. */
 export const BIOME_TILESET_KEYS = [
   "Tilemap_color3",
   "Tilemap_color1",
@@ -119,6 +115,7 @@ export const ELEVATION_TILESET_KEY = "Tilemap_color1";
 export const FOAM_TILESET_KEY = "Water Foam1";
 export const SHADOW_TILESET_KEY = "Shadow";
 export const ROCKS_TILESET_KEY = "Water_Rocks_01";
+export const LAND_TRANSITIONS_KEY = "land-transitions";
 
 const SHEET_GID_BASE = 200;
 const SHEET_GID_STRIDE = 64; // a 9x6 color sheet has 54 tiles
@@ -131,6 +128,7 @@ const FIRST_GIDS: Record<string, number> = {
   [FOAM_TILESET_KEY]: 2,
   [SHADOW_TILESET_KEY]: 150,
   [ROCKS_TILESET_KEY]: SHEET_GID_BASE + BIOME_TILESET_KEYS.length * SHEET_GID_STRIDE,
+  [LAND_TRANSITIONS_KEY]: SHEET_GID_BASE + (BIOME_TILESET_KEYS.length + 1) * SHEET_GID_STRIDE,
 };
 BIOME_TILESET_KEYS.forEach((key, i) => {
   FIRST_GIDS[key] = SHEET_GID_BASE + i * SHEET_GID_STRIDE;
