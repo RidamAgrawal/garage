@@ -12,10 +12,12 @@ export enum AssetKeys {
   // === Warrior Sprite Keys (used as spritesheet texture keys in Phaser cache) ===
   WARRIOR_IDLE = "warrior-idle",
   WARRIOR_IDLE_WITH_SHIELD = "warrior-idle-with-shield",
-  WARRIOR_RUN_WITH_SHIELD = "warrior-run-with-shield",
   WARRIOR_RUN = "warrior-run",
+  WARRIOR_RUN_WITH_SHIELD = "warrior-run-with-shield",
   WARRIOR_ATTACK = "warrior-attack", // FSM ke liye standardized key
+  WARRIOR_ATTACK_WITH_SHIELD = "warrior-attack-with-shield",
   WARRIOR_ATTACK2 = "warrior-attack2",
+  WARRIOR_ATTACK2_WITH_SHIELD = "warrior-attack2-with-shield",
   WARRIOR_GUARD = "warrior-defend",
 
   // === Gnome Sprite Keys ===
@@ -147,7 +149,7 @@ export const AnimationAssets: Record<
     end: 5,
     repeat: -1,
   },
-  [AssetKeys.WARRIOR_ATTACK]: {
+  [AssetKeys.WARRIOR_ATTACK_WITH_SHIELD]: {
     path: "assets/characters/Player/Warrior/Warrior_Attack1.png",
     frameWidth: 192,
     frameHeight: 192,
@@ -156,8 +158,26 @@ export const AnimationAssets: Record<
     end: 3,
     repeat: 0, // Attack sirf ek baar chale, phir idle mein jaaye
   },
-  [AssetKeys.WARRIOR_ATTACK2]: {
+  [AssetKeys.WARRIOR_ATTACK]: {
+    path: "assets/characters/Player/Warrior/Warrio_Attack1_Without_Shield.png",
+    frameWidth: 192,
+    frameHeight: 192,
+    frameRate: 12, // Attack fast feel kare
+    start: 0,
+    end: 3,
+    repeat: 0, // Attack sirf ek baar chale, phir idle mein jaaye
+  },
+  [AssetKeys.WARRIOR_ATTACK2_WITH_SHIELD]: {
     path: "assets/characters/Player/Warrior/Warrior_Attack2.png",
+    frameWidth: 192,
+    frameHeight: 192,
+    frameRate: 12,
+    start: 0,
+    end: 3,
+    repeat: 0,
+  },
+  [AssetKeys.WARRIOR_ATTACK2]: {
+    path: "assets/characters/Player/Warrior/Warrior_Attack2_Without_Shield.png",
     frameWidth: 192,
     frameHeight: 192,
     frameRate: 12,
@@ -172,7 +192,7 @@ export const AnimationAssets: Record<
     frameRate: 8,
     start: 0,
     end: 5,
-    repeat: 0,
+    repeat: -1,
   },
 
   // ─── Skull (used by Skeleton enemy) ───

@@ -31,6 +31,8 @@ public/
         │   │   ├── Warrior_Run.png       (spritesheet, 192×192 frames)
         │   │   ├── Warrior_Attack1.png   (spritesheet, 192×192 frames)
         │   │   ├── Warrior_Attack2.png   (spritesheet, 192×192 frames)
+        │   │   ├── Warrio_Attack1_Without_Shield.png  (4 frames, 192×192 each)
+        │   │   ├── Warrior_Attack2_Without_Shield.png (4 frames, 192×192 each)
         │   │   └── Warrior_Guard.png     (spritesheet, 192×192 frames)
         │   ├── Archer/
         │   ├── Lancer/
