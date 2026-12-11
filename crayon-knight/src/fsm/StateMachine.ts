@@ -53,6 +53,12 @@ export class StateMachine {
     }
   }
 
+  public stop(): void {
+    this.currentState?.exit?.();
+    this.currentState = undefined;
+    this.currentStateKey = "";
+  }
+
   public getCurrentStateKey(): string {
     return this.currentStateKey;
   }

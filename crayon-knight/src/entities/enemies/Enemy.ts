@@ -34,6 +34,7 @@ import type {
  * Composition: Components se behavior attach hota hai
  */
 export class Enemy extends Entity {
+  private readonly renderBounds = new Phaser.Geom.Rectangle();
   public fsm: StateMachine;
   public isEnemy = true;
   public health: HealthComponent;
@@ -137,6 +138,18 @@ export class Enemy extends Entity {
   protected preUpdate(time: number, delta: number) {
     super.preUpdate(time, delta);
     this.fsm.update(time, delta);
+  }
+
+  override destroy(fromScene?: boolean): void {
+    this.fsm?.stop();
+    super.destroy(fromScene);
+  }
+
+  override willRender(camera: Phaser.Cameras.Scene2D.Camera): boolean {
+    return (
+      super.willRender(camera) &&
+      Phaser.Geom.Intersects.RectangleToRectangle(camera.worldView, this.getBounds(this.renderBounds))
+    );
   }
 
   getDistanceToPlayer(): number {

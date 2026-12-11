@@ -255,6 +255,10 @@ export class Player extends Entity {
         key = AssetKeys.WARRIOR_IDLE_WITH_SHIELD;
       else if (key === AssetKeys.WARRIOR_RUN)
         key = AssetKeys.WARRIOR_RUN_WITH_SHIELD;
+      else if (key === AssetKeys.WARRIOR_ATTACK)
+        key = AssetKeys.WARRIOR_ATTACK_WITH_SHIELD;
+      else if (key === AssetKeys.WARRIOR_ATTACK2)
+        key = AssetKeys.WARRIOR_ATTACK2_WITH_SHIELD;
     }
     return super.play(key, ignoreIfPlaying);
   }
@@ -325,6 +329,7 @@ export class Player extends Entity {
 
   destroy(fromScene?: boolean) {
     if (!this.scene) return;
+    this.fsm.stop();
     if (this.controller) {
       this.controller.destroy();
     }

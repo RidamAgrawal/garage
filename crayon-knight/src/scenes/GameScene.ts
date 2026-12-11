@@ -8,11 +8,16 @@ import { Player } from "@/entities/player/Player";
 import { AssetKeys } from "@/constants/AssetKeys";
 import { runState } from "@/state/RunState";
 import { AudioSystem } from "@/systems/AudioSystem";
-import { IslandBuildResult, TerrainType } from "@/types/game.types";
+import {
+  BoundaryType,
+  type GameStartData,
+  TerrainType,
+} from "@/types/game.types";
 import { ELEVATION_CONFIG } from "@/config/BalanceConfig";
 import { ProjectileSystem, type Projectile } from "@/systems/ProjectileSystem";
 import { LootSystem } from "@/systems/LootSystem";
 import { Enemy } from "@/entities/enemies/Enemy";
+import { WorldManager } from "@/world/WorldManager";
 import type {
   EnemyDiedPayload,
   ProjectileExplodedPayload,
@@ -27,12 +32,10 @@ import type {
 export class GameScene extends Phaser.Scene {
   private player!: Player;
   private enemyGroup!: Phaser.Physics.Arcade.Group;
-  private tilemapManager?: TilemapManager;
-  private spawnManager!: SpawnManager;
   private boundaries!: Phaser.Physics.Arcade.StaticGroup;
-  private mapType: "procedural" | "tiled" = "procedural";
+  private startData: GameStartData = {};
   private audioSystem = new AudioSystem();
-  private islandResult!: IslandBuildResult;
+  private world?: WorldManager;
   private projectileSystem!: ProjectileSystem;
   private lootSystem!: LootSystem;
   private escapeKey?: Phaser.Input.Keyboard.Key;
@@ -41,39 +44,48 @@ export class GameScene extends Phaser.Scene {
     super({ key: SceneKeys.GAME });
   }
 
-  init(data?: { mapType?: "procedural" | "tiled" }) {
-    if (data?.mapType) {
-      this.mapType = data.mapType;
-    }
+  init(data?: GameStartData) {
+    this.startData = { mapType: "infinite", ...data };
   }
 
   create() {
     this.audioSystem.init(this);
 
     // ============================================================
-    // Step 1: Map Setup (Procedural Island by default, or Tiled JSON)
+    // Step 1: Map Setup
     // ============================================================
-    let map: Phaser.Tilemaps.Tilemap;
+    let map: Phaser.Tilemaps.Tilemap | undefined;
+    let terrainAt = (_x: number, _y: number): TerrainType => TerrainType.FLAT;
+    let shieldAt: { x: number; y: number } | undefined;
     let spawnPoints: {
       player: { x: number; y: number } | null;
       enemies: { x: number; y: number; type: string }[];
     };
 
-    if (this.mapType === "tiled") {
-      this.tilemapManager = new TilemapManager();
-      map = this.tilemapManager.createTilemap(this);
-      this.boundaries = this.tilemapManager.createCliffColliders(this);
-      spawnPoints = this.tilemapManager.getSpawnPoints();
+    const { mapType, seed } = this.startData;
+    if (mapType === "tiled") {
+      const tiled = new TilemapManager();
+      map = tiled.createTilemap(this);
+      this.boundaries = tiled.createCliffColliders(this);
+      spawnPoints = tiled.getSpawnPoints();
+    } else if (mapType === "procedural") {
+      const island = new IslandGenerator().generate(this, seed);
+      ({ map, terrainAt, spawnPoints } = island);
+      this.boundaries = island.boundaries;
     } else {
-      const islandGen = new IslandGenerator();
-      this.islandResult = islandGen.generate(this);
-      map = this.islandResult.map;
-      this.boundaries = this.islandResult.boundaries;
-      spawnPoints = this.islandResult.spawnPoints;
+      this.world = new WorldManager();
+      const start = this.world.init(this, seed);
+      this.boundaries = this.world.boundaries;
+      terrainAt = this.world.terrainAt;
+      spawnPoints = { player: start.spawn, enemies: [] };
+      shieldAt = start.shield;
     }
 
-    // Physics world bounds = map size
-    this.physics.world.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
+    if (map) {
+      this.physics.world.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
+    } else {
+      this.physics.world.setBoundsCollision(false, false, false, false);
+    }
 
     // ============================================================
     // Step 3: Enemy group banao
@@ -85,17 +97,15 @@ export class GameScene extends Phaser.Scene {
     // Player spawn position: spawnPoints se ya map center
     // ============================================================
     const playerSpawn = spawnPoints.player ?? {
-      x: map.widthInPixels / 2,
-      y: map.heightInPixels / 2,
+      x: (map?.widthInPixels ?? 0) / 2,
+      y: (map?.heightInPixels ?? 0) / 2,
     };
 
     // ============================================================
     // Step 5: Player spawn karo
     // ============================================================
     this.player = new Player(this, playerSpawn.x, playerSpawn.y);
-    const terrainAt = this.islandResult?.terrainAt ?? (() => TerrainType.FLAT);
     this.player.attachElevation(terrainAt);
-    this.player.setDepth(20); // Characters map ke upar dikhein
 
     this.projectileSystem = new ProjectileSystem();
     this.projectileSystem.init(this);
@@ -121,16 +131,18 @@ export class GameScene extends Phaser.Scene {
     // Step 6: Enemies spawn karo
     // ============================================================
     this.player.setEnemyGroup(this.enemyGroup);
-    this.spawnManager = new SpawnManager(this, this.enemyGroup, this.player);
+    const spawner = new SpawnManager(this, this.enemyGroup, this.player);
 
-    if (spawnPoints.enemies.length > 0) {
+    if (this.world) {
+      this.world.attachSpawner(spawner);
+    } else if (spawnPoints.enemies.length > 0) {
       // Tiled Objects layer se enemy positions use karo
       spawnPoints.enemies.forEach((ep) => {
-        this.spawnManager.spawnEnemyAt(ep.x, ep.y, ep.type);
+        spawner.spawnEnemyAt(ep.x, ep.y, ep.type);
       });
-    } else {
+    } else if (map) {
       // Fallback: map ke corners mein kuch enemies place karo
-      this.spawnManager.spawnFallbackEnemies(
+      spawner.spawnFallbackEnemies(
         map.widthInPixels,
         map.heightInPixels,
       );
@@ -148,8 +160,8 @@ export class GameScene extends Phaser.Scene {
         const type = (wall as Phaser.GameObjects.Zone).getData("boundaryType");
         const elevation = (player as Player).elevation;
         if (!elevation) return true;
-        if (type === "shore") return elevation.isGrounded;
-        if (type === "cliff") return !elevation.canClearCliff();
+        if (type === BoundaryType.SHORE) return elevation.isGrounded;
+        if (type === BoundaryType.CLIFF) return !elevation.canClearCliff();
         return true; // true = collide
       },
       this,
@@ -162,8 +174,7 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.overlap(
       this.player,
       this.enemyGroup,
-      this
-        .handlePlayerEnemyOverlap as Phaser.Types.Physics.Arcade.ArcadePhysicsCallback,
+      this.handlePlayerEnemyOverlap as Phaser.Types.Physics.Arcade.ArcadePhysicsCallback,
       undefined,
       this,
     );
@@ -171,13 +182,19 @@ export class GameScene extends Phaser.Scene {
     // ============================================================
     // Step 7b: Shield Pickup
     // ============================================================
-    this.spawnShieldPickup(spawnPoints);
+    this.spawnShieldPickup(spawnPoints, shieldAt);
 
     // ============================================================
     // Step 8: Camera Setup — Player ko follow karo
     // ============================================================
-    this.cameras.main.startFollow(this.player, true, 0.08, 0.08);
-    this.cameras.main.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
+    const camera = this.cameras.main;
+    camera.startFollow(this.player, true, 0.08, 0.08);
+    if (map) {
+      camera.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
+    } else {
+      camera.removeBounds();
+      camera.centerOn(playerSpawn.x, playerSpawn.y);
+    }
     // Slight zoom out taaki player ko surrounding context mile
     this.cameras.main.setZoom(1.5);
 
@@ -209,9 +226,10 @@ export class GameScene extends Phaser.Scene {
     );
   }
 
-  update(_time: number, _delta: number) {
-    // Player & Enemy updates: Entity.preUpdate() se automatically hote hain
-    // Phaser automatically preUpdate() call karta hai all active GameObjects pe
+  update(time: number) {
+    if (!this.world || !this.player.body) return;
+    const { center } = this.player.body;
+    this.world.update(time, center.x, center.y);
   }
 
   // ─────────────────────────────────────────────────────────────────
@@ -289,7 +307,7 @@ export class GameScene extends Phaser.Scene {
   private handleGameOver() {
     this.scene.stop(SceneKeys.UI);
     this.scene.stop(SceneKeys.GAME);
-    this.scene.start(SceneKeys.GAME_OVER);
+    this.scene.start(SceneKeys.GAME_OVER, this.startData);
   }
 
   private pauseGame(): void {
@@ -315,25 +333,30 @@ export class GameScene extends Phaser.Scene {
     this.projectileSystem?.destroy();
     this.lootSystem?.destroy();
     this.player?.getController()?.destroy();
+    this.world?.destroy();
+    this.world = undefined;
     this.audioSystem.destroy();
   }
 
   /** Spawn a floating shield pickup between player and enemies */
-  private spawnShieldPickup(spawnPoints: {
-    player: { x: number; y: number } | null;
-    enemies: { x: number; y: number; type: string }[];
-  }) {
+  private spawnShieldPickup(
+    spawnPoints: {
+      player: { x: number; y: number } | null;
+      enemies: { x: number; y: number; type: string }[];
+    },
+    shieldAt?: { x: number; y: number },
+  ) {
     const p = spawnPoints.player;
     if (!p) return;
 
     // Place shield halfway between player spawn and first enemy (or offset from player)
     const e = spawnPoints.enemies[0];
-    const sx = e ? (p.x + e.x) / 2 : p.x + 128;
-    const sy = e ? (p.y + e.y) / 2 : p.y - 64;
+    const sx = shieldAt?.x ?? (e ? (p.x + e.x) / 2 : p.x + 128);
+    const sy = shieldAt?.y ?? (e ? (p.y + e.y) / 2 : p.y - 64);
 
     const shield = this.add.sprite(sx, sy, `${AssetKeys.SHIELD_PICKUP}-1`);
     shield.play(AssetKeys.SHIELD_PICKUP);
-    shield.setDepth(15);
+    shield.setDepth(this.world ? sy : 15);
     // Floating bob
     this.tweens.add({
       targets: shield,

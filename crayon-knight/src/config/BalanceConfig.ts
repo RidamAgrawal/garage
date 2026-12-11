@@ -57,6 +57,23 @@ export const LOOT_CONFIG = {
   MAX_PICKUPS: 60,
 } as const;
 
+const goblinConfig: EnemyConfig = {
+  maxHp: 3,
+  speed: 100,
+  attackPower: 1,
+  attackCooldownMs: 800,
+  attackRange: 24,
+  detectionRange: 180,
+  knockbackForce: 130,
+  goldDrop: { min: 2, max: 5 },
+  scoreReward: 200,
+  attackMode: "melee",
+  animPrefix: "troll",
+  scale: 0.35,
+  size: { width: 192, height: 192 },
+  offset: { x: 96, y: 96 },
+};
+
 export const ENEMY_CONFIGS: Record<EnemyType, EnemyConfig> = {
   [EnemyType.SKELETON]: {
     maxHp: 4,
@@ -91,21 +108,17 @@ export const ENEMY_CONFIGS: Record<EnemyType, EnemyConfig> = {
     size: { width: 96, height: 80 },
     offset: { x: 48, y: 64 },
   },
-  [EnemyType.GOBLIN]: {
-    maxHp: 3,
-    speed: 100,
-    attackPower: 1,
-    attackCooldownMs: 800,
-    attackRange: 24,
-    detectionRange: 180,
-    knockbackForce: 130,
-    goldDrop: { min: 2, max: 5 },
-    scoreReward: 200,
-    attackMode: "melee",
-    animPrefix: "troll", // FSM animation keys: troll-idle, troll-walk, troll-attack
-    scale: 0.35, // 384px sprite → ~134px in-game (BOSS size)
-    size: { width: 192, height: 192 },
-    offset: { x: 96, y: 96 },
+  [EnemyType.GOBLIN]: goblinConfig,
+  [EnemyType.TROLL]: {
+    ...goblinConfig,
+    maxHp: 12,
+    speed: 65,
+    attackPower: 2,
+    attackCooldownMs: 1300,
+    attackRange: 48,
+    goldDrop: { min: 6, max: 10 },
+    scoreReward: 400,
+    scale: 0.5,
   },
   [EnemyType.BOMBFISH]: {
     maxHp: 3,

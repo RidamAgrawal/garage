@@ -1,3 +1,4 @@
+import Phaser from "phaser";
 import { ProgressBar } from "@/ui/primitives/ProgressBar";
 
 /** Compatibility wrapper; health ownership and event wiring live in controllers. */
