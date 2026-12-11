@@ -140,6 +140,11 @@ export class Enemy extends Entity {
     this.fsm.update(time, delta);
   }
 
+  override destroy(fromScene?: boolean): void {
+    this.fsm?.stop();
+    super.destroy(fromScene);
+  }
+
   override willRender(camera: Phaser.Cameras.Scene2D.Camera): boolean {
     return (
       super.willRender(camera) &&

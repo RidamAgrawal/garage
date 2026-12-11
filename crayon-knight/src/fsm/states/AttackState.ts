@@ -2,6 +2,16 @@ import { IFSMState } from "@/fsm/IFSMState";
 
 export class AttackState implements IFSMState {
   private entity: any;
+  private fallbackTimer: Phaser.Time.TimerEvent | null = null;
+
+  private finish = (): void => {
+    if (this.entity.isEnemy) {
+      this.entity.fsm.transition("chase");
+      return;
+    }
+    const airborne = this.entity.elevation && !this.entity.elevation.isGrounded;
+    this.entity.fsm.transition(airborne ? "jump" : "idle");
+  };
 
   constructor(entity: any) {
     this.entity = entity;
@@ -19,26 +29,15 @@ export class AttackState implements IFSMState {
     const attackKey = `${this.entity.animPrefix}-${attackNumber}`;
     const anims = this.entity.scene.anims;
 
-    const nextState = () => {
-      if (this.entity.isEnemy) return "chase";
-      return this.entity.elevation && !this.entity.elevation.isGrounded
-        ? "jump"
-        : "idle";
-    };
-
     if (anims.exists(attackKey)) {
       this.entity.play(attackKey, true);
 
-      this.entity.once("animationcomplete", () => {
-        this.entity.fsm.transition(nextState());
-      });
+      this.entity.once("animationcomplete", this.finish);
     } else {
       this.entity.play(`${this.entity.animPrefix}-idle`, true);
 
-      this.entity.scene.time.delayedCall(400, () => {
-        if (this.entity.active) {
-          this.entity.fsm.transition(nextState());
-        }
+      this.fallbackTimer = this.entity.scene.time.delayedCall(400, () => {
+        if (this.entity.active) this.finish();
       });
     }
 
@@ -50,6 +49,8 @@ export class AttackState implements IFSMState {
   update(): void {}
 
   exit(): void {
-    this.entity.off("animationcomplete");
+    this.entity.off("animationcomplete", this.finish);
+    this.fallbackTimer?.remove();
+    this.fallbackTimer = null;
   }
 }

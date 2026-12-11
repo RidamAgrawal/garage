@@ -6,6 +6,7 @@ import { IFSMState } from "@/fsm/IFSMState";
 export class HurtState implements IFSMState {
   private entity: any;
   private timerEvent: Phaser.Time.TimerEvent | null = null;
+  private flashTimer: Phaser.Time.TimerEvent | null = null;
 
   constructor(entity: any) {
     this.entity = entity;
@@ -28,7 +29,7 @@ export class HurtState implements IFSMState {
 
     // Visual feedback: red tint flash (damage feel)
     this.entity.setTint(0xff0000);
-    this.entity.scene.time.delayedCall(150, () => {
+    this.flashTimer = this.entity.scene.time.delayedCall(150, () => {
       if (this.entity.active) {
         this.entity.clearTint();
       }
@@ -52,9 +53,10 @@ export class HurtState implements IFSMState {
   }
 
   exit(): void {
-    if (this.timerEvent) {
-      this.timerEvent.destroy();
-      this.timerEvent = null;
-    }
+    this.timerEvent?.remove();
+    this.flashTimer?.remove();
+    this.timerEvent = null;
+    this.flashTimer = null;
+    this.entity.clearTint();
   }
 }

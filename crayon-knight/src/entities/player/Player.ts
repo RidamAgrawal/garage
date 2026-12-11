@@ -325,6 +325,7 @@ export class Player extends Entity {
 
   destroy(fromScene?: boolean) {
     if (!this.scene) return;
+    this.fsm.stop();
     if (this.controller) {
       this.controller.destroy();
     }
