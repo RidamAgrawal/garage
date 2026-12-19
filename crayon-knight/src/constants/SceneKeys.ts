@@ -12,4 +12,5 @@ export enum SceneKeys {
   PAUSE = "PAUSE",
   OPTIONS = "OPTIONS",
   UPGRADE = "UPGRADE",
+  AUTH = "AUTH",
 }

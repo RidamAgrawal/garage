@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Crayon Knight · Input preview</title>
+    <style>
+      body {
+        margin: 0;
+        background: #23333a;
+      }
+    </style>
+  </head>
+  <body>
+    <script type="module">
+      import Phaser from "phaser";
+      import { TILESET_IMAGES } from "/src/constants/AssetKeys.ts";
+      import { AssetsTextInput } from "/src/ui/primitives/AssetsTextInput.ts";
+      import { TextInput } from "/src/ui/primitives/TextInput.ts";
+
+      const textures = [
+        "Button_Blue_3Slides",
+        "WoodTable_sum",
+        "SpecialPaper_sum",
+      ];
+      new Phaser.Game({
+        type: Phaser.AUTO,
+        width: 480,
+        height: 568,
+        pixelArt: true,
+        backgroundColor: "#23333a",
+        scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+        scene: {
+          preload() {
+            for (const { key, path } of TILESET_IMAGES) {
+              if (textures.includes(key)) this.load.image(key, "/" + path);
+            }
+          },
+          create() {
+            const size = { width: 384, height: 64 };
+            const email = new AssetsTextInput(this, 240, 86, {
+              ...size,
+              textureKey: textures[0],
+              type: "email",
+              label: "Email",
+              placeholder: "name@example.com",
+              validationMessage: "Enter a valid email address",
+            });
+            email.on("change", () => email.setProps({ validationMessage: "" }));
+            const password = new AssetsTextInput(this, 240, 230, {
+              ...size,
+              textureKey: textures[1],
+              type: "password",
+              label: "Password",
+              value: "demo password",
+            });
+            const code = new AssetsTextInput(this, 240, 354, {
+              ...size,
+              textureKey: textures[2],
+              type: "otp",
+              label: "Verification code",
+              placeholder: "6 digits",
+              maxLength: 6,
+            });
+            const name = new TextInput(this, 240, 478, {
+              ...size,
+              label: "Knight name",
+              placeholder: "Your name",
+              prefix: this.add
+                .text(0, 0, "★", { color: "#875519", fontSize: 22 })
+                .setOrigin(0.5),
+            });
+            email.on("submit", () => password.focus());
+            password.on("submit", () => code.focus());
+            code.on("submit", () => name.focus());
+            name.on("submit", () => name.blur());
+            console.assert(
+              code.width === size.width && password.height === size.height,
+            );
+            code.setValue("00 12-345");
+            console.assert(code.value === "001234");
+            code.clear();
+            for (const input of document.querySelectorAll("input")) {
+              const style = getComputedStyle(input);
+              console.assert(
+                input.clientWidth >
+                  parseFloat(style.paddingLeft) +
+                    parseFloat(style.paddingRight),
+                "Mobile keyboards need a nonzero editable width to advance the caret",
+              );
+            }
+          },
+        },
+      });
+    </script>
+  </body>
+</html>

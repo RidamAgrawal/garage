@@ -469,6 +469,8 @@ export interface TilesetImageEntry {
   path: string; // public/ folder ke relative path
 }
 
+export const BANNER_FRAMES = 64;
+
 export const TILESET_IMAGES: TilesetImageEntry[] = [
   // ─── Terrain / Ground Tilesets ───
   { key: "Shadow", path: "assets/tilesets/Shadow.png" },
@@ -520,6 +522,14 @@ export const TILESET_IMAGES: TilesetImageEntry[] = [
   {
     key: "woodTable",
     path: "assets/UI Elements/Banners/WoodTable.png",
+  },
+  {
+    key: "WoodTable_sum",
+    path: "assets/UI Elements/Banners/WoodTable_sum.png",
+  },
+  {
+    key: "SpecialPaper_sum",
+    path: "assets/UI Elements/Banners/SpecialPaper_sum.png",
   },
   {
     key: "Ribbon_Blue_3Slides",
@@ -609,6 +619,21 @@ export const TILESET_IMAGES: TilesetImageEntry[] = [
   { key: "minimize", path: "assets/UI Elements/Cursors/Minimize.png" },
   { key: "maximize", path: "assets/UI Elements/Cursors/Maximize.png" },
   { key: "jumpIcon", path: "assets/UI Elements/Icons/Icon_13.png" },
+  {
+    key: "Google_SignIn_Light",
+    path: "assets/branding/google-sign-in.png",
+  },
+  {
+    key: "Facebook_SignIn",
+    path: "assets/UI Elements/Icons/Icon_20.png",
+  },
+  ...Array.from({ length: BANNER_FRAMES }, (_, index) => {
+    const n = String(index + 1).padStart(2, "0");
+    return {
+      key: `banner_${n}`,
+      path: `assets/UI Elements/Banners/output/composite_${n}.png`,
+    };
+  }),
 ];
 
 // =============================================
@@ -623,4 +648,7 @@ export const TILEMAPS: TilemapEntry[] = [
   { key: "map", path: "map/firstMap.json" },
 ];
 
-export const BANNER_FRAMES = 64;
+export const MEDIEVAL_SHARP_FONT = {
+  texture: "assets/fonts/medieval_sharp.png",
+  data: "assets/fonts/medieval_sharp.xml",
+};

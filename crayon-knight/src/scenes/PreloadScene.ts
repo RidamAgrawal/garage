@@ -4,7 +4,7 @@ import {
   AnimationAssets,
   TILESET_IMAGES,
   TILEMAPS,
-  BANNER_FRAMES,
+  MEDIEVAL_SHARP_FONT,
 } from "@/constants/AssetKeys";
 import { registerAllAnimations } from "@/config/AnimationConfig";
 
@@ -61,8 +61,8 @@ export class PreloadScene extends Phaser.Scene {
     this.loadTileMapJson();
     this.load.bitmapFont(
       "medievalSharp",
-      "assets/fonts/medieval_sharp.png",
-      "assets/fonts/medieval_sharp.xml",
+      MEDIEVAL_SHARP_FONT.texture,
+      MEDIEVAL_SHARP_FONT.data,
     );
   }
 
@@ -92,13 +92,6 @@ export class PreloadScene extends Phaser.Scene {
   private loadTileSetImages(): void {
     for (const tileset of TILESET_IMAGES) {
       this.load.image(tileset.key, tileset.path);
-    }
-    for (let i = 1; i <= BANNER_FRAMES; i++) {
-      const n = String(i).padStart(2, "0");
-      this.load.image(
-        `banner_${n}`,
-        `assets/UI Elements/Banners/output/composite_${n}.png`,
-      );
     }
   }
 

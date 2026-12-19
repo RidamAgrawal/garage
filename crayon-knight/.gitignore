@@ -15,7 +15,10 @@ out/
 
 # Environment & Secrets
 .env
+.env.*
+!.env.example
 *.key
+.netlify/
 
 # OS files
 .DS_Store
