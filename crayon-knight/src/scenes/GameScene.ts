@@ -118,7 +118,9 @@ export class GameScene extends Phaser.Scene {
       this.projectileSystem.group,
       this
         .handlePlayerProjectile as Phaser.Types.Physics.Arcade.ArcadePhysicsCallback,
-      undefined,
+      (_player, projectile) =>
+        (this.player.elevation?.z ?? 0) <= ELEVATION_CONFIG.HIT_Z &&
+        (projectile as Projectile).hitsBody(this.player.body!),
       this,
     );
     EventBus.on(
@@ -275,7 +277,6 @@ export class GameScene extends Phaser.Scene {
   ) {
     const projectile = projectileObj as Projectile;
     if (!this.player.active || !projectile.active) return;
-    if ((this.player.elevation?.z ?? 0) > ELEVATION_CONFIG.HIT_Z) return;
 
     // if (projectile.behavior === "explosive") {
     //   this.projectileSystem.detonate(projectile);

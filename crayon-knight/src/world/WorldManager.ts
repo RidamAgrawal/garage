@@ -205,7 +205,7 @@ export class WorldManager {
     }
   }
 
-  /** Runs when an owned enemy is destroyed: by dying (after its fade) or by a chunk unloading. */
+  /** Runs when an owned enemy dies or its chunk unloads. */
   private onEnemyGone(enemy: Enemy): void {
     const info = this.owners.get(enemy);
     this.owners.delete(enemy);

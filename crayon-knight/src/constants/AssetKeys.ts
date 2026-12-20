@@ -66,6 +66,8 @@ export enum AssetKeys {
 
   // Pickups
   SHIELD_PICKUP = "shield-pickup",
+  GOLD_COIN = "gold-coin",
+  MEAT_PICKUP = "meat-pickup",
 
   // Effects
   SLASH_EFFECT = "SLASH_EFFECT",
@@ -74,10 +76,8 @@ export enum AssetKeys {
   BOMB_FUSE = "bomb-fuse",
   EXPLOSION = "explosion1",
   SPLASH_EFFECT = "splash-effect",
-
-  // Generated pickup textures
-  GOLD_COIN = "gold-coin",
-  HEART_PICKUP = "heart-pickup",
+  DEAD_IN = "dead-in",
+  DEAD_OUT = "dead-out",
 
   // Audio
   BGM_DUNGEON = "BGM_DUNGEON",
@@ -401,7 +401,6 @@ export const AnimationAssets: Record<
     end: 7,
     repeat: 0,
   },
-  // TODO(antigravity): verify filename & frameWidth/frameHeight on disk.
   [AssetKeys.HARPOON_PROJECTILE]: {
     path: "assets/characters/Enemies/Harpoon Fish/Harpoon.png",
     frameWidth: 64,
@@ -444,6 +443,42 @@ export const AnimationAssets: Record<
     frameHeight: 192,
     start: 0,
     end: 8,
+    frameRate: 16,
+    repeat: 0,
+  },
+  [AssetKeys.DEAD_IN]: {
+    path: "assets/Particle FX/dead_in.png",
+    frameWidth: 128,
+    frameHeight: 128,
+    start: 0,
+    end: 6,
+    frameRate: 16,
+    repeat: 0,
+  },
+  [AssetKeys.DEAD_OUT]: {
+    path: "assets/Particle FX/dead_out.png",
+    frameWidth: 128,
+    frameHeight: 128,
+    start: 0,
+    end: 6,
+    frameRate: 16,
+    repeat: 0,
+  },
+  [AssetKeys.GOLD_COIN]: {
+    path: "assets/Particle FX/spawn_gold.png",
+    frameWidth: 128,
+    frameHeight: 128,
+    start: 0,
+    end: 6,
+    frameRate: 16,
+    repeat: 0,
+  },
+  [AssetKeys.MEAT_PICKUP]: {
+    path: "assets/Particle FX/spawn_meat.png",
+    frameWidth: 128,
+    frameHeight: 128,
+    start: 0,
+    end: 6,
     frameRate: 16,
     repeat: 0,
   },

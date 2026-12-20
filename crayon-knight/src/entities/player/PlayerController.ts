@@ -87,7 +87,8 @@ export class PlayerController {
       dirY = 1;
     }
 
-    return { x: dirX, y: dirY };
+    const scale = dirX && dirY ? Math.SQRT1_2 : 1;
+    return { x: dirX * scale, y: dirY * scale };
   }
 
   /**

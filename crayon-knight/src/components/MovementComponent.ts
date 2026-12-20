@@ -26,23 +26,9 @@ export class MovementComponent implements IComponent {
     // Movement is triggered externally via move() — no per-frame auto-move
   }
 
-  /**
-   * Entity ko given direction mein move karo
-   * Diagonal normalization — agar dono axes pe move ho raha hai toh
-   * speed ko 0.707 se multiply karo taaki diagonal speed same rahe
-   */
   move(dirX: number, dirY: number): void {
-    let vx = dirX;
-    let vy = dirY;
-
-    // Diagonal normalization (Pythagoras: 1/√2 ≈ 0.707)
-    if (vx !== 0 && vy !== 0) {
-      vx *= 0.707;
-      vy *= 0.707;
-    }
-
     if (this.entity.body) {
-      this.entity.setVelocity(vx * this.speed, vy * this.speed);
+      this.entity.setVelocity(dirX * this.speed, dirY * this.speed);
     }
 
     // Facing direction update — bada axis decide karega direction

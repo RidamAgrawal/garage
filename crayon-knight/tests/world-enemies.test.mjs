@@ -3,6 +3,46 @@ import { EventEmitter } from "node:events";
 import { test } from "node:test";
 import { createServer } from "vite";
 
+test("pursuit clears a thin cliff and nearby enemies without cutting corners", async (t) => {
+  const vite = await createServer({
+    server: { middlewareMode: true, ws: false, watch: null },
+    optimizeDeps: { noDiscovery: true },
+  });
+  t.after(() => vite.close());
+  const { chooseHeading } = await vite.ssrLoadModule(
+    "/src/entities/enemies/ContextSteering.ts",
+  );
+  const center = { x: 60, y: 0 };
+  for (const obstacle of [
+    { center, halfWidth: 1, halfHeight: 40, immovable: true },
+    { center, halfWidth: 16, halfHeight: 16, immovable: false },
+  ]) {
+    const body = {
+      center: { x: 0, y: 0 },
+      halfWidth: 16,
+      halfHeight: 16,
+      velocity: { x: 0, y: 0 },
+      speed: 0,
+    };
+    for (let i = 0; i < 240; i++) {
+      const { x, y } = body.center;
+      const distance = Math.hypot(160 - x, y);
+      if (distance < 1) break;
+      const goal = { x: (160 - x) / distance, y: -y / distance };
+      body.velocity = chooseHeading(body, goal, [obstacle]);
+      body.speed = Math.hypot(body.velocity.x, body.velocity.y);
+      body.center.x += body.velocity.x;
+      body.center.y += body.velocity.y;
+      if (obstacle.immovable) {
+        assert.ok(Math.abs(x - 60) >= 17 || Math.abs(y) >= 56);
+      } else {
+        assert.ok(Math.hypot(x - 60, y) >= 32);
+      }
+    }
+    assert.ok(Math.hypot(160 - body.center.x, body.center.y) < 1);
+  }
+});
+
 test("chunk reloads remember partial and complete defeats until the run ends", async (t) => {
   const vite = await createServer({
     server: { middlewareMode: true, ws: false, watch: null },

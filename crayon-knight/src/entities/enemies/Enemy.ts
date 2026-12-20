@@ -17,6 +17,7 @@ import { AssetProgressBar } from "@/ui/primitives/AssetProgressBar";
 import { EnemyBarBinder } from "@/ui/controllers/EnemyBarBinder";
 import { ELEVATION_CONFIG, type EnemyConfig } from "@/config/BalanceConfig";
 import { EnemyType } from "@/types/game.types";
+import { chooseHeading, LOOK_AHEAD } from "./ContextSteering";
 import type {
   AnyProjectileConfig,
   AttackMode,
@@ -171,6 +172,7 @@ export class Enemy extends Entity {
   }
 
   executeAttack() {
+    if (this.target) this.setFlipX(this.target.x < this.x);
     this.combat.performAttack(this.scene.time.now);
     if (this.attackMode === "contact") return;
     if (this.attackMode === "ranged") {
@@ -228,22 +230,47 @@ export class Enemy extends Entity {
     }
   }
 
-  /** Player ki taraf move karo */
   chasePlayer() {
     if (!this.target || !this.target.active) return;
 
-    // Stop moving when already within attack range so the attack state can fire cleanly
-    const attackRange = this.getAttackRange();
-    if (attackRange > 0 && this.isPlayerInRange(attackRange)) {
-      this.movement.move(0, 0);
+    const dx = this.target.x - this.x;
+    const dy = this.target.y - this.y;
+    const distance = Math.hypot(dx, dy);
+    const range = this.getAttackRange();
+    const retreat = this.attackMode === "ranged" && distance < range * 0.6;
+    if (!distance || (distance <= range && !retreat)) {
+      this.movement.stop();
+      this.play(`${this.animPrefix}-idle`, true);
       return;
     }
 
-    const dx = this.target.x - this.x;
-    const dy = this.target.y - this.y;
-    const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+    this.play(`${this.animPrefix}-run`, true);
+    const direction = retreat ? -1 : 1;
+    this.steer((direction * dx) / distance, (direction * dy) / distance);
+    if (retreat) this.setFlipX(dx < 0);
+  }
 
-    this.movement.move(dx / dist, dy / dist);
+  protected steer(x: number, y: number, speed = 1) {
+    const body = this.body as Phaser.Physics.Arcade.Body;
+    const obstacles = this.scene.physics
+      .overlapRect(
+        body.left - LOOK_AHEAD,
+        body.top - LOOK_AHEAD,
+        body.width + 2 * LOOK_AHEAD,
+        body.height + 2 * LOOK_AHEAD,
+        true,
+        true,
+      )
+      .filter(
+        (other) =>
+          other !== body &&
+          other.enable &&
+          (other.gameObject instanceof Enemy ||
+            (other.immovable &&
+              other.gameObject instanceof Phaser.GameObjects.Zone)),
+      );
+    const dir = chooseHeading(body, { x, y }, obstacles);
+    this.movement.move(dir.x * speed, dir.y * speed);
   }
 
   /** Random direction mein slowly move karo — patrol behavior */
@@ -253,7 +280,7 @@ export class Enemy extends Entity {
       this.patrolDir = { x: Math.cos(angle), y: Math.sin(angle) };
       this.patrolTimer = time + 2000 + Math.random() * 1000;
     }
-    this.movement.move(this.patrolDir.x * 0.4, this.patrolDir.y * 0.4);
+    this.steer(this.patrolDir.x, this.patrolDir.y, 0.4);
   }
 
   /** Jab enemy ko damage lage */
@@ -278,13 +305,8 @@ export class Enemy extends Entity {
     }
   }
 
-  /** Death handling — gold drop, event emit, destroy */
   onDeath() {
-    if (this.body) {
-      (this.body as Phaser.Physics.Arcade.Body).setVelocity(0, 0);
-      (this.body as Phaser.Physics.Arcade.Body).checkCollision.none = true;
-    }
-
+    if (!this.active) return;
     const body = this.body as Phaser.Physics.Arcade.Body;
     const payload: EnemyDiedPayload = {
       x: body.center.x,
@@ -294,14 +316,7 @@ export class Enemy extends Entity {
     };
     EventBus.emit(EventKeys.ENEMY_DIED, payload);
 
-    // Fade out and destroy
-    this.scene.tweens.add({
-      targets: this,
-      alpha: 0,
-      duration: 300,
-      onComplete: () => {
-        this.destroy();
-      },
-    });
+    this.scene.tweens.killTweensOf(this);
+    this.destroy();
   }
 }

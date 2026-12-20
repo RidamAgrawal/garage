@@ -32,6 +32,34 @@ export class Projectile extends Phaser.Physics.Arcade.Sprite {
   public targetX = 0;
   public targetY = 0;
 
+  hitsBody(
+    target: Phaser.Physics.Arcade.Body | Phaser.Physics.Arcade.StaticBody,
+  ): boolean {
+    const config = this.config;
+    if (config?.behavior !== "linear" || config.collision.shape !== "rectangle")
+      return true;
+
+    // Arcade already tested world X/Y. Test the two axes of the rotated shaft.
+    const body = this.body as Phaser.Physics.Arcade.Body;
+    const dx = target.center.x - (body.left + body.width / 2);
+    const dy = target.center.y - (body.top + body.height / 2);
+    const angle = this.rotation + (config.spriteAngle ?? 0);
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    const length = (config.collision.width ?? this.width) * this.scaleX;
+    const thickness = (config.collision.height ?? this.height) * this.scaleY;
+    return (
+      Math.abs(dx * cos + dy * sin) <=
+        length / 2 +
+          target.halfWidth * Math.abs(cos) +
+          target.halfHeight * Math.abs(sin) &&
+      Math.abs(dy * cos - dx * sin) <=
+        thickness / 2 +
+          target.halfWidth * Math.abs(sin) +
+          target.halfHeight * Math.abs(cos)
+    );
+  }
+
   preUpdate(time: number, delta: number): void {
     super.preUpdate(time, delta);
     this.updateProjectile?.(this, this.scene.time.now, delta);
@@ -61,12 +89,17 @@ export class ProjectileSystem {
 
   attachBoundaries(boundaries: Phaser.Physics.Arcade.StaticGroup): void {
     if (!this.scene) return;
-    this.boundaryCollider = this.scene.physics.add.collider(
+    this.boundaryCollider = this.scene.physics.add.overlap(
       this.group,
       boundaries,
       (projectile) => this.release(projectile as Projectile),
-      (_projectile, wall) =>
-        (wall as Phaser.GameObjects.Zone).getData("boundaryType") === BoundaryType.CLIFF,
+      (projectile, wall) => {
+        const zone = wall as Phaser.Types.Physics.Arcade.GameObjectWithBody;
+        return (
+          zone.getData("boundaryType") === BoundaryType.CLIFF &&
+          (projectile as Projectile).hitsBody(zone.body)
+        );
+      },
     );
   }
 
@@ -141,6 +174,10 @@ export class ProjectileSystem {
 
     const x = request.x + config.originOffset.x;
     const y = request.y + config.originOffset.y;
+    const dx = request.targetX - x;
+    const dy = request.targetY - y;
+    const distance = Math.hypot(dx, dy);
+    const angle = config.behavior === "linear" ? Math.atan2(dy, dx) : 0;
     projectile
       .setTexture(config.animKey)
       .setPosition(x, y)
@@ -163,9 +200,11 @@ export class ProjectileSystem {
     } else {
       const width = config.collision.width ?? projectile.width;
       const height = config.collision.height ?? projectile.height;
-      body.setSize(width, height, true);
+      const cos = Math.abs(Math.cos(angle));
+      const sin = Math.abs(Math.sin(angle));
+      body.setSize(width * cos + height * sin, width * sin + height * cos);
     }
-    body.setVelocity(0, 0);
+    body.updateFromGameObject();
 
     projectile.config = config;
     projectile.behavior = config.behavior;
@@ -179,14 +218,9 @@ export class ProjectileSystem {
     projectile.targetY = request.targetY;
 
     if (config.behavior === "linear") {
-      const dx = request.targetX - x;
-      const dy = request.targetY - y;
-      const distance = Math.hypot(dx, dy) || 1;
-      body.setVelocity(
-        (dx / distance) * config.speed,
-        (dy / distance) * config.speed,
-      );
-      projectile.setRotation(Math.atan2(dy, dx));
+      const velocityScale = config.speed / (distance || 1);
+      body.setVelocity(dx * velocityScale, dy * velocityScale);
+      projectile.setRotation(angle - (config.spriteAngle ?? 0));
       projectile.state = "linear";
       projectile.expiresAt =
         now + (config.lifetimeMs ?? PROJECTILE_CONFIG.LIFETIME_MS);
@@ -197,12 +231,6 @@ export class ProjectileSystem {
     projectile.startX = x;
     projectile.startY = y;
     projectile.launchAt = now;
-    const distance = Phaser.Math.Distance.Between(
-      x,
-      y,
-      request.targetX,
-      request.targetY,
-    );
     const fallbackFlightMs = Math.max(1, (distance / config.speed) * 1000);
     projectile.flightMs =
       config.behavior === "bounce" ? 1 : (config.flightMs ?? fallbackFlightMs);

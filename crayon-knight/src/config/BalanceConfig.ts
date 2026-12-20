@@ -49,9 +49,8 @@ export const PROJECTILE_CONFIG = {
 } as const;
 
 export const LOOT_CONFIG = {
-  HEART_CHANCE: 0.2,
-  HEART_HEAL: 1,
-  POP_PX: 14,
+  MEAT_CHANCE: 0.2,
+  MEAT_HEAL: 1,
   SCATTER_PX: 14,
   DESPAWN_MS: 10_000,
   MAX_PICKUPS: 60,
@@ -211,11 +210,12 @@ export const ENEMY_CONFIGS: Record<EnemyType, EnemyConfig> = {
       animKey: AssetKeys.HARPOON_PROJECTILE,
       speed: 280,
       behavior: "linear",
+      spriteAngle: -Math.PI / 4, // Harpoon.png points up-right.
       lifetimeMs: 1600,
       collision: {
         shape: "rectangle",
-        height: 20,
-        width: 128,
+        height: 12,
+        width: 80,
       },
       scale: 0.5,
       originOffset: new Phaser.Math.Vector2(0, 0),

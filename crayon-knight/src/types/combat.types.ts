@@ -66,6 +66,7 @@ interface ProjectileCollisionConfig {
 
 interface LinearProjectileConfig extends ProjectileConfig {
   behavior: "linear";
+  spriteAngle?: number;
 }
 
 interface ArcProjectileConfig extends ProjectileConfig {
