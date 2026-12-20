@@ -6,7 +6,7 @@
     <title>Privacy Policy · Crayon Knight</title>
     <meta
       name="description"
-      content="How Crayon Knight uses sign-in details, cookies and local storage, and how to contact us about your data."
+      content="How Crayon Knight handles sign-in details, player profiles, cloud saves, cookies and browser storage, and how to contact us about your data."
     />
     <link
       rel="icon"
@@ -14,6 +14,7 @@
     />
     <link rel="stylesheet" href="/src/info.css" />
   </head>
+
   <body>
     <a class="skip" href="#main">Skip to content</a>
     <header>
@@ -45,12 +46,12 @@
       </div>
       <article>
         <p class="date">
-          Last updated <time datetime="2026-12-19">19 December 2026</time>
+          Last updated <time datetime="2026-12-20">20 December 2026</time>
         </p>
         <p class="lead">
           You can play Crayon Knight without an account. If you sign in, we use
-          your information to identify you, protect your account and keep you
-          signed in.
+          your information to protect your account, keep you signed in and make
+          your profile and best score available across devices.
         </p>
         <h2>Account information</h2>
         <p>
@@ -67,10 +68,28 @@
           only for authentication and account management. We don’t sell it or
           use it for advertising.
         </p>
+        <h2>Player profiles and cloud saves</h2>
+        <p>
+          When you save your profile, we store your username and the number of
+          the in-game avatar you chose. Avatars come from the game’s collection,
+          so you don’t need to upload a photo.
+        </p>
+        <p>
+          At the end of a signed-in run, the game sends your score to check
+          whether you beat your personal best. Your cloud save keeps your
+          highest confirmed score. It doesn’t include your health, gold or
+          progress through an unfinished run.
+        </p>
+        <p>
+          Supabase stores your profile and cloud save under your account ID,
+          along with the dates they were created and when your best score was
+          last updated.
+        </p>
         <h2>What stays in your browser</h2>
         <p>
-          The game stores your high score and sound settings locally until you
-          clear site data. This applies to guest and signed-in play.
+          Your guest high score and sound settings stay in this browser until
+          you clear the site’s data. Signing in doesn’t transfer your guest
+          score to your account. Sound settings stay local for everyone.
         </p>
         <p>
           Secure, HTTP-only cookies keep you signed in. An access cookie lasts
@@ -80,21 +99,26 @@
         </p>
         <h2>Services that process data</h2>
         <p>
-          Netlify hosts the game, runs our sign-in endpoints and receives
-          support forms. Supabase provides authentication and sends account
-          emails. Google and Facebook handle sign-in when you choose them. The
-          game also loads a typeface from Google Fonts. Service providers may
-          receive technical information such as your IP address and browser
-          details when you connect.
+          Netlify hosts the game and processes sign-in, profile and score
+          requests. If you use our privacy form, Netlify receives your email
+          address, request type and any message you include. Supabase provides
+          authentication, sends account emails and stores player profiles and
+          cloud saves.
+        </p>
+        <p>
+          Google and Facebook handle sign-in when you choose them. The game also
+          loads a typeface from Google Fonts. Service providers may receive
+          technical information such as your IP address and browser details when
+          you connect.
         </p>
         <h2>Retention and your choices</h2>
         <p>
-          We keep your account and linked sign-in details while your account is
-          active. You can request deletion at any time. We use your form details
-          to verify your identity and handle your request. We keep
-          correspondence as needed to resolve the request or meet legal
-          obligations. Security logs and backup copies may remain until the
-          providers’ retention periods expire.
+          We keep your account, linked sign-in details, player profile and cloud
+          save while your account is active. You can request deletion at any
+          time. We use your form details to verify your identity and handle your
+          request. We keep correspondence as needed to resolve the request or
+          meet legal obligations. Security logs and backup copies may remain
+          until the providers’ retention periods expire.
         </p>
         <p>
           To ask a question, request a copy or correction of your information,

@@ -21,8 +21,27 @@ test("production includes only registered runtime assets and requires every file
     optimizeDeps: { noDiscovery: true },
   });
   t.after(() => vite.close());
-  const { AnimationAssets, TILESET_IMAGES, TILEMAPS, MEDIEVAL_SHARP_FONT } =
-    await vite.ssrLoadModule("/src/constants/AssetKeys.ts");
+  const {
+    AnimationAssets,
+    AVATARS,
+    TILESET_IMAGES,
+    TILEMAPS,
+    MEDIEVAL_SHARP_FONT,
+  } = await vite.ssrLoadModule("/src/constants/AssetKeys.ts");
+  assert.equal(AVATARS.length, 28);
+  for (const [i, avatar] of AVATARS.entries()) {
+    const n = String(i + 1).padStart(2, "0");
+    assert.equal(avatar.id, i + 1);
+    assert.equal(avatar.key, `avatar_${n}`);
+    assert.equal(
+      avatar.path,
+      `assets/UI Elements/Human Avatars/Avatars_${n}.png`,
+    );
+    assert.deepEqual(
+      TILESET_IMAGES.filter((a) => a.key === avatar.key),
+      [avatar],
+    );
+  }
   const expected = new Set([
     ...[...Object.values(AnimationAssets), ...TILESET_IMAGES, ...TILEMAPS].map(
       (asset) => asset.path,

@@ -6,6 +6,7 @@ import { GameText } from "@/ui/GameText";
 export interface IconSlotProps {
   size: number;
   iconKey?: string;
+  iconSize?: number;
   locked?: "unknown" | "padlock";
   checked?: boolean;
   selected?: boolean;
@@ -60,14 +61,15 @@ export class IconSlot extends UIComponent<IconSlotProps, IconSlotEvents> {
 
   protected onRender(_changed: Partial<IconSlotProps>): void {
     if (this.props.iconKey && !this.icon) {
-      this.icon = this.scene.add
-        .image(0, 0, this.props.iconKey)
-        .setDisplaySize(this.props.size * 0.68, this.props.size * 0.68);
+      this.icon = this.scene.add.image(0, 0, this.props.iconKey);
       this.addAt(this.icon, 1);
     }
     if (this.icon) {
       this.icon.setVisible(!!this.props.iconKey && !this.props.locked);
-      if (this.props.iconKey) this.icon.setTexture(this.props.iconKey);
+      if (this.props.iconKey) {
+        const size = this.props.iconSize ?? this.props.size * 0.68;
+        this.icon.setTexture(this.props.iconKey).setDisplaySize(size, size);
+      }
     }
     this.mark.setText(
       this.props.checked

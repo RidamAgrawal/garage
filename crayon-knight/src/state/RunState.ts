@@ -9,6 +9,7 @@ export interface IRunState {
   hp: number;
   maxHp: number;
   hasShield: boolean;
+  ownerId: string | null;
 }
 
 /**
@@ -19,6 +20,7 @@ export class RunStateManager implements IRunState {
   public stage: number = 1;
   public score: number = 0;
   public gold: number = 0;
+  public ownerId: string | null = null;
   public hp: number = PLAYER_CONFIG.maxHp;
   public maxHp: number = PLAYER_CONFIG.maxHp;
   public hasShield: boolean = false;
@@ -30,6 +32,7 @@ export class RunStateManager implements IRunState {
     this.hp = initialMaxHp;
     this.maxHp = initialMaxHp;
     this.hasShield = false;
+    this.ownerId = null;
   }
 
   public addGold(amount: number): void {

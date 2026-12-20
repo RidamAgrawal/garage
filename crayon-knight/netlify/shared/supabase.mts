@@ -1,7 +1,8 @@
 type SupabaseRequestOptions = {
-  method: "GET" | "POST" | "PUT";
+  method: "GET" | "POST" | "PUT" | "PATCH";
   body?: Record<string, unknown>;
   accessToken?: string;
+  returnRows?: boolean;
 };
 
 export function supabaseRequest(
@@ -23,6 +24,51 @@ export function recoveryGrant(
   });
 }
 
+type PlayerTable = "ck_player_profiles" | "ck_player_saves";
+
+type PlayerWrite =
+  | {
+      method: "POST";
+      body: Record<string, unknown>;
+    }
+  | {
+      method: "PATCH";
+      userId: string;
+      body: Record<string, unknown>;
+    };
+
+export function playerRequest(
+  table: PlayerTable,
+  accessToken: string,
+  write?: PlayerWrite,
+): Promise<Response> {
+  const path = `/rest/v1/${table}`;
+
+  if (!write) {
+    const columns =
+      table === "ck_player_profiles"
+        ? "user_id,username,avatar_id"
+        : "user_id,high_score,updated_at";
+
+    return request(`${path}?select=${columns}&limit=1`, {
+      method: "GET",
+      accessToken,
+    });
+  }
+
+  const url =
+    write.method === "PATCH"
+      ? `${path}?user_id=eq.${encodeURIComponent(write.userId)}`
+      : path;
+
+  return request(url, {
+    method: write.method,
+    accessToken,
+    body: write.body,
+    returnRows: table === "ck_player_profiles",
+  });
+}
+
 async function request(path: string, options: SupabaseRequestOptions) {
   const supabaseUrl = process.env.SUPABASE_URL?.trim().replace(/\/+$/, "");
   const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY?.trim();
@@ -35,6 +81,9 @@ async function request(path: string, options: SupabaseRequestOptions) {
   });
   if (options.accessToken) {
     headers.set("Authorization", `Bearer ${options.accessToken}`);
+  }
+  if (options.returnRows) {
+    headers.set("Prefer", "return=representation");
   }
   return fetch(supabaseUrl + path, {
     redirect: "error",

@@ -32,6 +32,9 @@ test("authentication controller", async (t) => {
   const { AuthController } = await vite.ssrLoadModule(
     "/src/ui/controllers/AuthController.ts",
   );
+  const { ProfileController } = await vite.ssrLoadModule(
+    "/src/ui/controllers/ProfileController.ts",
+  );
   const { EventBus } = await vite.ssrLoadModule("/src/events/EventBus.ts");
   const { EventKeys } = await vite.ssrLoadModule("/src/constants/EventKeys.ts");
 
@@ -56,6 +59,40 @@ test("authentication controller", async (t) => {
       },
     };
   }
+
+  await t.test(
+    "profile edits are saved once for the signed-in player",
+    async (t) => {
+      const profile = { username: "Knight_1", avatarId: 28 };
+      const { form, calls } = setup(
+        t,
+        session(),
+        Response.json({ success: true, profile: null }),
+        Response.json({ success: true, profile }),
+        ok(),
+      );
+      await form.restoreSession();
+      const editor = new ProfileController();
+      await editor.load();
+      assert.equal(editor.ready, true);
+      assert.equal(editor.avatarId, 1);
+      assert.equal(editor.username, "");
+      await editor.save("x");
+      assert.equal(calls.length, 2);
+      editor.avatarId = 28;
+      await Promise.all([editor.save(profile.username), editor.save("Other")]);
+      assert.equal(editor.busy, false);
+      assert.equal(editor.username, profile.username);
+      assert.deepEqual(calls.slice(1), [
+        ["/api/player/profile", undefined],
+        ["/api/player/profile/update", profile],
+      ]);
+      await form.logout();
+      await editor.save("Other");
+      assert.equal(editor.ready, false);
+      assert.equal(calls.length, 4);
+    },
+  );
 
   await t.test(
     "either provider locks all sign-in methods until Back",

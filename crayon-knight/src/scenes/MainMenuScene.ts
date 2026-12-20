@@ -36,6 +36,8 @@ export class MainMenuScene extends Phaser.Scene {
 
   create() {
     const { width, height } = this.cameras.main;
+
+    const auth = new AuthController();
     const centreX = width / 2;
     const centreY = height / 2;
 
@@ -71,11 +73,36 @@ export class MainMenuScene extends Phaser.Scene {
         mode: "three-slice",
         interactiveProps: { cursor: CURSORS.hand },
       });
-    const newGame = menuButton("NEW GAME", -MENU_BUTTON_STEP).on("click", () =>
-      this.scene.start(SceneKeys.GAME),
+    const newGame = menuButton("NEW GAME", -MENU_BUTTON_STEP).on(
+      "click",
+      () => {
+        if (auth.isLoading || auth.authState.status === "checking") {
+          return;
+        }
+
+        this.scene.start(SceneKeys.GAME);
+      },
     );
     const account = menuButton("CHECKING", 0);
-    const auth = new AuthController();
+    const profile = menuButton("PROFILE", 0);
+
+    profile.setX(centreX - 92).setVisible(false);
+
+    profile.setProps({
+      width: 168,
+      disabled: true,
+    });
+
+    profile.on("click", () => {
+      if (auth.isLoading || auth.authState.status !== "authenticated") {
+        return;
+      }
+
+      if (this.scene.isActive(SceneKeys.PROFILE)) return;
+
+      this.scene.launch(SceneKeys.PROFILE);
+      this.scene.pause();
+    });
     const labels = {
       checking: "CHECKING",
       guest: "SIGN IN",
@@ -84,7 +111,19 @@ export class MainMenuScene extends Phaser.Scene {
     };
     const syncAuth = () => {
       const { status } = auth.authState;
+
+      const signedIn = status === "authenticated";
+
+      profile.setVisible(signedIn);
+
+      profile.setProps({
+        disabled: !signedIn || auth.isLoading,
+      });
+
+      account.setX(centreX + (signedIn ? 92 : 0));
+
       account.setProps({
+        width: signedIn ? 168 : MENU_BUTTON_WIDTH,
         label: labels[status],
         disabled: auth.isLoading || status === "checking",
       });
@@ -123,6 +162,7 @@ export class MainMenuScene extends Phaser.Scene {
       logo,
       newGame,
       account,
+      profile,
       options,
     ]);
     for (const [label, path, offset] of [

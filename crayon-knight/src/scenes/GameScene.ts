@@ -22,6 +22,7 @@ import type {
   EnemyDiedPayload,
   ProjectileExplodedPayload,
 } from "@/types/combat.types";
+import { authService } from "@/services/AuthService";
 
 /**
  * GameScene — THE HEART OF THE GAME 💖
@@ -46,6 +47,8 @@ export class GameScene extends Phaser.Scene {
 
   init(data?: GameStartData) {
     this.startData = { mapType: "infinite", ...data };
+
+    runState.ownerId = authService.currentUser?.id ?? null;
   }
 
   create() {
@@ -142,10 +145,7 @@ export class GameScene extends Phaser.Scene {
       });
     } else if (map) {
       // Fallback: map ke corners mein kuch enemies place karo
-      spawner.spawnFallbackEnemies(
-        map.widthInPixels,
-        map.heightInPixels,
-      );
+      spawner.spawnFallbackEnemies(map.widthInPixels, map.heightInPixels);
     }
 
     // ============================================================
@@ -174,7 +174,8 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.overlap(
       this.player,
       this.enemyGroup,
-      this.handlePlayerEnemyOverlap as Phaser.Types.Physics.Arcade.ArcadePhysicsCallback,
+      this
+        .handlePlayerEnemyOverlap as Phaser.Types.Physics.Arcade.ArcadePhysicsCallback,
       undefined,
       this,
     );

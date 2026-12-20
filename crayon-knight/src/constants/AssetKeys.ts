@@ -471,6 +471,17 @@ export interface TilesetImageEntry {
 
 export const BANNER_FRAMES = 64;
 
+export const AVATARS = Array.from({ length: 28 }, (_, i) => {
+  const id = i + 1;
+  const n = String(id).padStart(2, "0");
+
+  return {
+    id,
+    key: `avatar_${n}`,
+    path: `assets/UI Elements/Human Avatars/Avatars_${n}.png`,
+  };
+});
+
 export const TILESET_IMAGES: TilesetImageEntry[] = [
   // ─── Terrain / Ground Tilesets ───
   { key: "Shadow", path: "assets/tilesets/Shadow.png" },
@@ -627,6 +638,7 @@ export const TILESET_IMAGES: TilesetImageEntry[] = [
     key: "Facebook_SignIn",
     path: "assets/UI Elements/Icons/Icon_20.png",
   },
+  ...AVATARS,
   ...Array.from({ length: BANNER_FRAMES }, (_, index) => {
     const n = String(index + 1).padStart(2, "0");
     return {
