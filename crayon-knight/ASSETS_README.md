@@ -17,6 +17,17 @@ The PreloadScene automatically generates colored rectangle/circle textures as fa
 
 ---
 
+## Production builds
+
+Run `npm run build` with the licensed assets available locally. Vite includes the
+registered game assets from `src/constants/AssetKeys.ts` and the browser icon.
+A missing file fails the build. A clean Git checkout needs the ignored assets
+provided privately before it can build.
+
+Use `dist/crayon-knight` as the static publish directory. Every file in that
+directory is downloadable, including the runtime PNGs. Keep editable art and
+backups out of the asset registry and never publish `public/` directly.
+
 ## Required Assets Structure
 
 If you have your own sprites, place them in `public/assets/characters/` following this structure:

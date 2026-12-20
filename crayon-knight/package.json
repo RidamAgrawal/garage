@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "format": "prettier --write .",
     "deploy": "npm run build && gh-pages -d dist/crayon-knight",
-    "deploy:netlify": "netlify deploy --prod --build"
+    "deploy:netlify": "netlify deploy --prod --build",
+    "dev:netlify": "netlify dev"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",

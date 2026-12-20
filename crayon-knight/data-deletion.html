@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Data Deletion · Crayon Knight</title>
+    <meta
+      name="description"
+      content="Request deletion of your Crayon Knight account, profile and cloud save, ask about linked provider data or learn how to clear a guest score."
+    />
+    <link
+      rel="icon"
+      href="/assets/UI%20Elements/Human%20Avatars/Game_Icon.png"
+    />
+    <link rel="stylesheet" href="/src/info.css" />
+  </head>
+
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header>
+      <nav aria-label="Main">
+        <a class="brand" href="/"
+          ><img
+            src="/assets/UI%20Elements/Icons/logo_wordmark2.png"
+            alt="Crayon Knight"
+            width="456"
+            height="80"
+        /></a>
+        <a href="/about">About</a>
+        <a href="/privacy">Privacy Policy</a>
+        <a href="/data-deletion" aria-current="page">Data Deletion</a>
+        <a class="play" href="/">Play game</a>
+      </nav>
+    </header>
+    <main id="main">
+      <div class="landscape">
+        <div class="scene">
+          <div>
+            <p class="eyebrow">Crayon Knight</p>
+            <h1>Data Deletion</h1>
+          </div>
+          <div class="sprites" aria-hidden="true">
+            <i class="pine"></i><i class="knight"></i><i class="skull"></i>
+          </div>
+        </div>
+      </div>
+      <article>
+        <p class="lead">
+          You can request deletion without signing in. Sending this form starts
+          a request. We’ll confirm ownership by email before removing any data.
+        </p>
+        <h2>What gets deleted?</h2>
+        <p>
+          Choose <strong>Delete my game account</strong> to request permanent
+          deletion of your game login, player profile (username and avatar
+          selection), cloud high score and any Google or Facebook profile data
+          linked to the game.
+        </p>
+        <p>
+          If you use multiple sign-in methods for the same account, you lose
+          access through all of them. Your Google and Facebook accounts remain
+          intact. See the <a href="/privacy">Privacy Policy</a> for details
+          about support messages, security logs and backups.
+        </p>
+        <p>
+          To remove only data received from Facebook or Google, choose
+          <strong>Delete provider data</strong> below and name the provider in
+          your message. We’ll explain any effect on your sign-in options before
+          proceeding.
+        </p>
+        <form
+          id="request"
+          name="privacy-requests"
+          method="post"
+          data-netlify="true"
+          netlify-honeypot="website"
+          aria-labelledby="request-title"
+        >
+          <h2 id="request-title">Send a request</h2>
+          <p>
+            Use your game account email if possible. If you’ve lost access, give
+            us a contact email and explain the issue. We’ll reply with
+            verification steps and confirm when your request is complete.
+          </p>
+          <p hidden>
+            <label for="website">Leave empty</label
+            ><input id="website" name="website" />
+          </p>
+          <label for="email">Email address</label>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            autocomplete="email"
+            maxlength="254"
+            required
+          />
+          <label for="reason">Request type</label>
+          <select id="reason" name="reason" required>
+            <option value="">Choose a request</option>
+            <option>Delete my game account</option>
+            <option>Delete provider data</option>
+            <option>Privacy question, access or correction</option>
+          </select>
+          <label for="message">Message (optional)</label>
+          <small id="safety"
+            >Never include passwords, sign-in links or verification
+            codes.</small
+          >
+          <textarea
+            id="message"
+            name="message"
+            rows="3"
+            maxlength="1000"
+            aria-describedby="safety"
+          ></textarea>
+          <p>
+            Netlify receives this form for Crayon Knight. See our
+            <a href="/privacy">Privacy Policy</a> for details.
+          </p>
+          <button type="submit">Send request</button>
+        </form>
+        <h2>Clear this device</h2>
+        <p>
+          To erase your guest high score and sound settings, clear this site's
+          data in your browser on each device. Deleting your game account does
+          not automatically remove data stored in your browser.
+        </p>
+        <p>
+          Clearing browser data does not delete your account, player profile or
+          cloud high score.
+        </p>
+        <h2>Disconnect Google or Facebook</h2>
+        <p>
+          You can also remove Crayon Knight in
+          <a href="https://myaccount.google.com/connections"
+            >Google Account connections</a
+          >
+          or
+          <a href="https://www.facebook.com/settings?tab=applications"
+            >Facebook Apps and Websites</a
+          >. Disconnecting stops future access. Use the form above to request
+          removal of data already shared with the game.
+        </p>
+      </article>
+    </main>
+    <footer>
+      <a href="/">Play Crayon Knight</a>
+      <a href="/privacy">Privacy Policy</a>
+      <a href="/data-deletion#request">Contact us</a>
+    </footer>
+  </body>
+</html>
