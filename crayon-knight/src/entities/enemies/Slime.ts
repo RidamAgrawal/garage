@@ -5,7 +5,7 @@ import { ENEMY_CONFIGS } from "@/config/BalanceConfig";
 import { EnemyType } from "@/types/game.types";
 
 /**
- * Slime Enemy — Contact damage with bouncy movement (uses Spider sprite)
+ * Slime Enemy — Melee attacks with bouncy movement (uses Spider sprite)
  *
  * Polymorphism: Same Enemy interface, different behavior
  * Slime ka patrol pattern bouncy hai — short bursts mein move karta hai

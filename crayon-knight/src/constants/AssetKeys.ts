@@ -54,6 +54,9 @@ export enum AssetKeys {
   HARPOON_FISH_RUN = "harpoonfish-run",
   HARPOON_FISH_ATTACK = "harpoonfish-attack",
   HARPOON_PROJECTILE = "harpoon-projectile",
+  DYNAMITE = "dynamite",
+  SHAMAN_PROJECTILE = "shaman-projectile",
+  SLINGER_STONE = "slinger-stone",
 
   // Tilesets
   DUNGEON_TILES = "DUNGEON_TILES",
@@ -100,18 +103,74 @@ export enum AssetKeys {
 // Agar koi sprite file ka naam alag hai (e.g. "Gnome_Walk.png"),
 // toh bhi key "gnome-run" hona chahiye taaki FSM ke saath match kare.
 
-export const AnimationAssets: Record<
-  string,
-  {
-    path: string;
-    frameWidth: number;
-    frameHeight: number;
-    frameRate: number;
-    start: number;
-    end: number;
-    repeat: -1 | 0;
-  }
-> = {
+interface AnimationAsset {
+  path: string;
+  frameWidth: number;
+  frameHeight: number;
+  frameRate: number;
+  start: number;
+  end: number;
+  repeat: -1 | 0;
+  /** Reuse another animation's texture for multi-row sprite sheets. */
+  textureKey?: string;
+}
+
+const enemies = "assets/characters/Enemies";
+
+function sheet(
+  path: string,
+  size: number,
+  frames: number,
+  frameRate: number,
+  repeat: -1 | 0,
+): AnimationAsset {
+  return {
+    path,
+    frameWidth: size,
+    frameHeight: size,
+    frameRate,
+    start: 0,
+    end: frames - 1,
+    repeat,
+  };
+}
+
+function enemyAnimations(
+  name: string,
+  size: number,
+  idle: number,
+  run: number,
+  attack: number,
+  movement = "Run",
+) {
+  const prefix = name.toLowerCase();
+  const path = `${enemies}/${name}/${name}_`;
+  return {
+    [`${prefix}-idle`]: sheet(`${path}Idle.png`, size, idle, 8, -1),
+    [`${prefix}-run`]: sheet(`${path}${movement}.png`, size, run, 10, -1),
+    [`${prefix}-attack`]: sheet(`${path}Attack.png`, size, attack, 10, 0),
+  };
+}
+
+function enemyRows(
+  name: string,
+  size: number,
+  idleFrames: number,
+  [runStart, runEnd]: [number, number],
+  [attackStart, attackEnd]: [number, number],
+): Record<string, AnimationAsset> {
+  const prefix = name.toLowerCase();
+  const textureKey = `${prefix}-idle`;
+  const idle = sheet(`${enemies}/${name}/Red/${name}_Red.png`, size, idleFrames, 8, -1);
+  const row = { ...idle, textureKey, frameRate: 10 };
+  return {
+    [textureKey]: idle,
+    [`${prefix}-run`]: { ...row, start: runStart, end: runEnd },
+    [`${prefix}-attack`]: { ...row, start: attackStart, end: attackEnd, repeat: 0 },
+  };
+}
+
+export const AnimationAssets: Record<string, AnimationAsset> = {
   // ─── Warrior (Player) ───
   [AssetKeys.WARRIOR_IDLE_WITH_SHIELD]: {
     path: "assets/characters/Player/Warrior/Warrior_Idle.png",
@@ -194,6 +253,32 @@ export const AnimationAssets: Record<
     end: 5,
     repeat: -1,
   },
+
+  // Enemy sheets: name, frame size, idle/run/attack frame counts.
+  ...enemyAnimations("Bat", 192, 6, 4, 7),
+  ...enemyAnimations("Bear", 256, 8, 5, 9),
+  ...enemyAnimations("Bee", 192, 8, 4, 11),
+  ...enemyAnimations("Gnoll", 192, 6, 8, 8),
+  ...enemyAnimations("Imp", 192, 12, 6, 12),
+  ...enemyAnimations("Lizard", 192, 7, 6, 9),
+  ...enemyAnimations("Minotaur", 320, 16, 8, 12, "Walk"),
+  ...enemyAnimations("Panda", 256, 10, 6, 13),
+  ...enemyAnimations("PigRider", 256, 8, 4, 7),
+  ...enemyAnimations("Shaman", 192, 8, 4, 10),
+  ...enemyAnimations("Slinger", 192, 10, 6, 9),
+  ...enemyAnimations("Thief", 192, 6, 6, 6),
+  ...enemyAnimations("Turtle", 320, 10, 7, 10, "Walk"),
+  "minotaur-defend": sheet(`${enemies}/Minotaur/Minotaur_Guard.png`, 320, 11, 10, 0),
+  "panda-defend": sheet(`${enemies}/Panda/Panda_Guard.png`, 256, 8, 10, 0),
+  "turtle-defend": sheet(`${enemies}/Turtle/Turtle_Guard_In.png`, 320, 6, 10, 0),
+
+  // Packed sheets have empty cells between rows. Ranges are inclusive.
+  ...enemyRows("Barrel", 128, 1, [6, 12], [30, 32]),
+  ...enemyRows("TNT", 192, 6, [7, 12], [14, 20]),
+  ...enemyRows("Torch", 192, 7, [7, 12], [14, 19]),
+  [AssetKeys.DYNAMITE]: sheet(`${enemies}/TNT/Dynamite/Dynamite.png`, 64, 6, 12, -1),
+  [AssetKeys.SHAMAN_PROJECTILE]: sheet(`${enemies}/Shaman/Shaman_Projectile.png`, 128, 3, 12, -1),
+  [AssetKeys.SLINGER_STONE]: sheet("assets/Particle FX/stone_spin.png", 128, 4, 12, -1),
 
   // ─── Skull (used by Skeleton enemy) ───
   [AssetKeys.SKULL_IDLE]: {
@@ -345,7 +430,6 @@ export const AnimationAssets: Record<
     frameRate: 10,
     repeat: 0,
   },
-  // TODO(antigravity): verify filename & frameWidth/frameHeight on disk.
   [AssetKeys.LANCER_IDLE]: {
     path: "assets/characters/Enemies/Lancer/Lancer_Idle.png",
     frameWidth: 256,
@@ -370,10 +454,9 @@ export const AnimationAssets: Record<
     frameHeight: 256,
     frameRate: 10,
     start: 0,
-    end: 7,
+    end: 6,
     repeat: 0,
   },
-  // TODO(antigravity): verify filename & frameWidth/frameHeight on disk.
   [AssetKeys.HARPOON_FISH_IDLE]: {
     path: "assets/characters/Enemies/Harpoon Fish/HarpoonFish_Idle.png",
     frameWidth: 192,

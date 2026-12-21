@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { enemyPool } from "@/world/WorldConfig";
 import {
   ELEVATED_AUTOTILE,
   FLAT_AUTOTILE,
@@ -592,40 +593,19 @@ export class IslandGenerator {
     // Enemy spawns: distributed on flat & elevated ground
     const enemies: { x: number; y: number; type: EnemyType }[] = [];
 
-    if (flatTiles.length > 10) {
-      enemies.push({
-        x: flatTiles[Math.floor(flatTiles.length * 0.7)].x,
-        y: flatTiles[Math.floor(flatTiles.length * 0.7)].y,
-        type: EnemyType.SKELETON,
-      });
-      enemies.push({
-        x: flatTiles[Math.floor(flatTiles.length * 0.8)].x,
-        y: flatTiles[Math.floor(flatTiles.length * 0.8)].y,
-        type: EnemyType.SLIME,
-      });
-      enemies.push({
-        x: flatTiles[Math.floor(flatTiles.length * 0.9)].x,
-        y: flatTiles[Math.floor(flatTiles.length * 0.9)].y,
-        type: EnemyType.BOMBFISH,
-      });
-    }
-
-    if (flatTiles.length > 20) {
-      for (const [fraction, type] of [
-        [0.45, EnemyType.GNOME],
-        [0.6, EnemyType.LANCER],
-        [0.95, EnemyType.HARPOON_FISH],
-      ] as const) {
-        const spawn = flatTiles[Math.floor(flatTiles.length * fraction)];
-        enemies.push({ ...spawn, type });
-      }
+    const groundTypes = enemyPool(false);
+    const count = flatTiles.length > 20 ? 6 : flatTiles.length > 10 ? 3 : 0;
+    for (const fraction of [0.7, 0.8, 0.9, 0.45, 0.6, 0.95].slice(0, count)) {
+      const spawn = flatTiles[Math.floor(flatTiles.length * fraction)];
+      const [type] = groundTypes.splice(Math.floor(this.rnd() * groundTypes.length), 1);
+      enemies.push({ ...spawn, type });
     }
 
     if (elevTiles.length > 0) {
+      const plateauTypes = enemyPool(true);
       enemies.push({
-        x: elevTiles[Math.floor(elevTiles.length * 0.5)].x,
-        y: elevTiles[Math.floor(elevTiles.length * 0.5)].y,
-        type: EnemyType.GOBLIN, // Boss/Troll on top of the hill!
+        ...elevTiles[Math.floor(elevTiles.length * 0.5)],
+        type: plateauTypes[Math.floor(this.rnd() * plateauTypes.length)],
       });
     }
 

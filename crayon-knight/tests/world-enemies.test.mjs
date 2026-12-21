@@ -43,8 +43,8 @@ test("pursuit clears a thin cliff and nearby enemies without cutting corners", a
   }
 });
 
-test("chunk reloads remember partial and complete defeats until the run ends", async (t) => {
-  const vite = await createServer({
+function createWorldServer() {
+  return createServer({
     server: { middlewareMode: true, ws: false, watch: null },
     optimizeDeps: { noDiscovery: true },
     ssr: { noExternal: ["phaser"] },
@@ -57,11 +57,65 @@ test("chunk reloads remember partial and complete defeats until the run ends", a
           id === "phaser" ? "\0phaser-world-test" : undefined,
         load: (id) =>
           id === "\0phaser-world-test"
-            ? 'export default { Cameras: { Scene2D: { Events: { FOLLOW_UPDATE: "followupdate" } } }, GameObjects: { Events: { DESTROY: "destroy" } } };'
+            ? 'export default { Math: { Vector2: class {} }, Cameras: { Scene2D: { Events: { FOLLOW_UPDATE: "followupdate" } } }, GameObjects: { Events: { DESTROY: "destroy" } } };'
             : undefined,
       },
     ],
   });
+}
+
+test("seeded chunks spawn the land roster with exactly five projectile attackers", async (t) => {
+  const vite = await createWorldServer();
+  t.after(() => vite.close());
+  const { TerrainChunk } = await vite.ssrLoadModule("/src/world/TerrainChunk.ts");
+  const { TerrainSampler } = await vite.ssrLoadModule("/src/world/TerrainSampler.ts");
+  const { WORLD_CONFIG } = await vite.ssrLoadModule("/src/world/WorldConfig.ts");
+  const { TerrainType } = await vite.ssrLoadModule("/src/types/game.types.ts");
+  const { ENEMY_CONFIGS } = await vite.ssrLoadModule("/src/config/BalanceConfig.ts");
+  const { AnimationAssets } = await vite.ssrLoadModule("/src/constants/AssetKeys.ts");
+  const sampler = new TerrainSampler(12345);
+  const spawnTile = sampler.findSafeSpawn();
+  const { CHUNK_SIZE, TILE_SIZE, ENEMY } = WORLD_CONFIG;
+  const seen = new Set();
+  for (let cy = -10; cy <= 10; cy++) {
+    for (let cx = -10; cx <= 10; cx++) {
+      const chunk = new TerrainChunk({ sampler, spawnTile }, cx, cy);
+      const tx = cx * CHUNK_SIZE;
+      const ty = cy * CHUNK_SIZE;
+      const at = (x, y) => sampler.terrainAtTile(tx + x, ty + y);
+      chunk.generateEnemySpawns(at, tx, ty);
+      const spawns = chunk.enemySpawns;
+      assert.equal(new Set(spawns.map((s) => s.type)).size, spawns.length);
+      for (const { x, y, type } of spawns) {
+        const tier = ENEMY.TIERS.find((tier) => tier.types.includes(type));
+        assert.ok(Math.max(Math.abs(cx), Math.abs(cy)) >= tier.minChunkDistance);
+        assert.ok(Math.hypot(x - spawnTile.x, y - spawnTile.y) >= ENEMY.SAFE_RADIUS_TILES * TILE_SIZE);
+        assert.equal(sampler.terrainAtWorld(x, y), tier.elevatedOnly ? TerrainType.ELEVATED : TerrainType.FLAT);
+        seen.add(type);
+      }
+    }
+  }
+  assert.deepEqual(seen, new Set(Object.keys(ENEMY_CONFIGS)));
+  assert.equal(seen.size, 24);
+  const ranged = new Set(["tnt", "shaman", "slinger", "harpoonfish", "bombfish"]);
+  for (const type of seen) {
+    const config = ENEMY_CONFIGS[type];
+    const prefix = config.animPrefix ?? type;
+    assert.ok(config.attackRange > 0, type);
+    assert.equal(config.attackMode, ranged.has(type) ? "ranged" : "melee", type);
+    assert.equal(!!config.projectile, ranged.has(type), type);
+    if (config.projectile) assert.ok(AnimationAssets[config.projectile.animKey]);
+    for (const state of ["idle", "run", "attack"]) {
+      const asset = AnimationAssets[`${prefix}-${state}`];
+      assert.doesNotMatch(asset.path, /Horse|Paddle|Rowing|_Sea/);
+      assert.equal(asset.repeat, state === "attack" ? 0 : -1);
+      if (asset.textureKey) assert.equal(AnimationAssets[asset.textureKey].path, asset.path);
+    }
+  }
+});
+
+test("chunk reloads remember partial and complete defeats until the run ends", async (t) => {
+  const vite = await createWorldServer();
   try {
     const { WorldManager } = await vite.ssrLoadModule(
       "/src/world/WorldManager.ts",

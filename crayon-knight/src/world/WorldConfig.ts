@@ -80,20 +80,42 @@ export const WORLD_CONFIG: WorldConfig = {
     TIERS: [
       {
         minChunkDistance: 1,
-        types: [EnemyType.SLIME, EnemyType.SKELETON, EnemyType.GNOME],
+        types: [
+          EnemyType.SLIME, EnemyType.SKELETON, EnemyType.GNOME, EnemyType.BAT,
+          EnemyType.BEE, EnemyType.BARREL, EnemyType.THIEF, EnemyType.TORCH,
+        ],
+      },
+      {
+        minChunkDistance: 2,
+        types: [EnemyType.GNOLL, EnemyType.LIZARD, EnemyType.IMP, EnemyType.SLINGER],
       },
       {
         minChunkDistance: 3,
-        types: [EnemyType.LANCER, EnemyType.BOMBFISH, EnemyType.HARPOON_FISH],
+        types: [
+          EnemyType.LANCER, EnemyType.BOMBFISH, EnemyType.HARPOON_FISH,
+          EnemyType.TNT, EnemyType.SHAMAN,
+        ],
+      },
+      {
+        minChunkDistance: 4,
+        types: [EnemyType.BEAR, EnemyType.PANDA, EnemyType.PIG_RIDER, EnemyType.TURTLE],
       },
       {
         minChunkDistance: 6,
-        types: [EnemyType.GOBLIN, EnemyType.TROLL],
+        types: [EnemyType.GOBLIN, EnemyType.TROLL, EnemyType.MINOTAUR],
         elevatedOnly: true,
       },
     ],
   },
 };
+
+export function enemyPool(elevated: boolean, distance = Infinity): EnemyType[] {
+  return WORLD_CONFIG.ENEMY.TIERS.flatMap((tier) =>
+    distance >= tier.minChunkDistance && (tier.elevatedOnly ?? false) === elevated
+      ? tier.types
+      : [],
+  );
+}
 
 /** Higher indices paint over lower ones at flat land boundaries. Sand keeps its full shore tile. */
 export const BIOME_TILESET_KEYS = [

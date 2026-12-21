@@ -62,8 +62,7 @@ export class Enemy extends Entity {
   ) {
     super(scene, x, y, texture);
 
-    // Animation prefix set karo — agar config mein nahi hai toh texture key hi use hoga
-    this.animPrefix = config.animPrefix ?? texture;
+    this.animPrefix = config.animPrefix ?? enemyType;
 
     this.detectionRange = config.detectionRange;
     this.enemyType = enemyType;
@@ -204,6 +203,7 @@ export class Enemy extends Entity {
       if (
         !config ||
         !this.active ||
+        !this.fsm.isInState("attack") ||
         !target?.active ||
         !this.body ||
         !target.body

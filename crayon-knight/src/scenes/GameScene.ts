@@ -278,10 +278,10 @@ export class GameScene extends Phaser.Scene {
     const projectile = projectileObj as Projectile;
     if (!this.player.active || !projectile.active) return;
 
-    // if (projectile.behavior === "explosive") {
-    //   this.projectileSystem.detonate(projectile);
-    //   return;
-    // }
+    if (projectile.behavior === "explosive") {
+      this.projectileSystem.detonate(projectile);
+      return;
+    }
 
     const body = projectile.body as Phaser.Physics.Arcade.Body;
     const speed = Math.hypot(body.velocity.x, body.velocity.y) || 1;
