@@ -48,6 +48,7 @@ export enum EnemyType {
   THIEF = "thief",
   TNT = "tnt",
   TORCH = "torch",
+  TORCH_GOBLIN = "torchgoblin",
   TURTLE = "turtle",
 }
 

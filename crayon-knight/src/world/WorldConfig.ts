@@ -83,6 +83,7 @@ export const WORLD_CONFIG: WorldConfig = {
         types: [
           EnemyType.SLIME, EnemyType.SKELETON, EnemyType.GNOME, EnemyType.BAT,
           EnemyType.BEE, EnemyType.BARREL, EnemyType.THIEF, EnemyType.TORCH,
+          EnemyType.TORCH_GOBLIN,
         ],
       },
       {

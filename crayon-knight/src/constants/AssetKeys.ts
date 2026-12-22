@@ -143,7 +143,7 @@ function enemyAnimations(
   attack: number,
   movement = "Run",
 ) {
-  const prefix = name.toLowerCase();
+  const prefix = name.toLowerCase().replaceAll(" ", "");
   const path = `${enemies}/${name}/${name}_`;
   return {
     [`${prefix}-idle`]: sheet(`${path}Idle.png`, size, idle, 8, -1),
@@ -266,6 +266,7 @@ export const AnimationAssets: Record<string, AnimationAsset> = {
   ...enemyAnimations("PigRider", 256, 8, 4, 7),
   ...enemyAnimations("Shaman", 192, 8, 4, 10),
   ...enemyAnimations("Slinger", 192, 10, 6, 9),
+  ...enemyAnimations("Torch Goblin", 192, 8, 6, 8),
   ...enemyAnimations("Thief", 192, 6, 6, 6),
   ...enemyAnimations("Turtle", 320, 10, 7, 10, "Walk"),
   "minotaur-defend": sheet(`${enemies}/Minotaur/Minotaur_Guard.png`, 320, 11, 10, 0),

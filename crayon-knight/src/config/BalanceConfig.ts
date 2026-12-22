@@ -132,6 +132,14 @@ export const ENEMY_CONFIGS: Record<EnemyType, EnemyConfig> = {
   [EnemyType.TORCH]: { ...smallEnemy, maxHp: 4, attackRange: 40 },
   [EnemyType.BEAR]: { ...heavyEnemy, barTop: 0.27 },
   [EnemyType.PANDA]: { ...heavyEnemy, canDefend: true, barTop: 0.25 },
+  [EnemyType.TORCH_GOBLIN]: {
+    ...heavyEnemy,
+    speed: 105,
+    attackCooldownMs: 1300,
+    barTop: 0.14,
+    size: smallEnemy.size,
+    offset: smallEnemy.offset,
+  },
   [EnemyType.PIG_RIDER]: { ...heavyEnemy, maxHp: 5, speed: 120, barTop: 0.04 },
   [EnemyType.MINOTAUR]: {
     ...heavyEnemy,

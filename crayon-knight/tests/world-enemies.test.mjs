@@ -96,7 +96,8 @@ test("seeded chunks spawn the land roster with exactly five projectile attackers
     }
   }
   assert.deepEqual(seen, new Set(Object.keys(ENEMY_CONFIGS)));
-  assert.equal(seen.size, 24);
+  assert.equal(seen.size, 25);
+  assert.ok(seen.has("torchgoblin"));
   const ranged = new Set(["tnt", "shaman", "slinger", "harpoonfish", "bombfish"]);
   for (const type of seen) {
     const config = ENEMY_CONFIGS[type];
