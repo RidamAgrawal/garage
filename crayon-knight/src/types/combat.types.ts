@@ -28,7 +28,7 @@ export interface AttackConfig {
 }
 
 export type ProjectileShape = "circle" | "rectangle";
-export type AttackMode = "melee" | "contact" | "ranged";
+export type AttackMode = "melee" | "contact" | "ranged" | "self-destruct";
 export type ProjectileBehavior = "linear" | "arc" | "bounce" | "explosive";
 
 interface ProjectileConfig {
@@ -66,6 +66,7 @@ interface ProjectileCollisionConfig {
 
 interface LinearProjectileConfig extends ProjectileConfig {
   behavior: "linear";
+  spriteAngle?: number;
 }
 
 interface ArcProjectileConfig extends ProjectileConfig {

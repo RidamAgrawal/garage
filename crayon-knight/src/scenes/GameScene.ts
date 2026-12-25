@@ -18,6 +18,7 @@ import { ProjectileSystem, type Projectile } from "@/systems/ProjectileSystem";
 import { LootSystem } from "@/systems/LootSystem";
 import { Enemy } from "@/entities/enemies/Enemy";
 import { WorldManager } from "@/world/WorldManager";
+import { Scenery } from "@/world/Scenery";
 import type {
   EnemyDiedPayload,
   ProjectileExplodedPayload,
@@ -37,6 +38,7 @@ export class GameScene extends Phaser.Scene {
   private startData: GameStartData = {};
   private audioSystem = new AudioSystem();
   private world?: WorldManager;
+  private scenery!: Scenery;
   private projectileSystem!: ProjectileSystem;
   private lootSystem!: LootSystem;
   private escapeKey?: Phaser.Input.Keyboard.Key;
@@ -65,7 +67,7 @@ export class GameScene extends Phaser.Scene {
       enemies: { x: number; y: number; type: string }[];
     };
 
-    const { mapType, seed } = this.startData;
+    const { mapType, seed = Math.floor(Math.random() * 2 ** 31) } = this.startData;
     if (mapType === "tiled") {
       const tiled = new TilemapManager();
       map = tiled.createTilemap(this);
@@ -118,7 +120,9 @@ export class GameScene extends Phaser.Scene {
       this.projectileSystem.group,
       this
         .handlePlayerProjectile as Phaser.Types.Physics.Arcade.ArcadePhysicsCallback,
-      undefined,
+      (_player, projectile) =>
+        (this.player.elevation?.z ?? 0) <= ELEVATION_CONFIG.HIT_Z &&
+        (projectile as Projectile).hitsBody(this.player.body!),
       this,
     );
     EventBus.on(
@@ -133,11 +137,16 @@ export class GameScene extends Phaser.Scene {
     // ============================================================
     // Step 6: Enemies spawn karo
     // ============================================================
-    this.player.setEnemyGroup(this.enemyGroup);
+    const firstEnemy = spawnPoints.enemies[0];
+    shieldAt ??= firstEnemy
+      ? { x: (playerSpawn.x + firstEnemy.x) / 2, y: (playerSpawn.y + firstEnemy.y) / 2 }
+      : { x: playerSpawn.x + 128, y: playerSpawn.y - 64 };
+    this.scenery = new Scenery(this, this.boundaries, [playerSpawn, shieldAt]);
+    this.player.setAttackTargets(this.enemyGroup, this.scenery);
     const spawner = new SpawnManager(this, this.enemyGroup, this.player);
 
     if (this.world) {
-      this.world.attachSpawner(spawner);
+      this.world.attachSpawner(spawner, this.scenery);
     } else if (spawnPoints.enemies.length > 0) {
       // Tiled Objects layer se enemy positions use karo
       spawnPoints.enemies.forEach((ep) => {
@@ -146,6 +155,23 @@ export class GameScene extends Phaser.Scene {
     } else if (map) {
       // Fallback: map ke corners mein kuch enemies place karo
       spawner.spawnFallbackEnemies(map.widthInPixels, map.heightInPixels);
+    }
+    if (map) {
+      const island = map;
+      const at = (x: number, y: number) => {
+        if (mapType === "tiled") {
+          if (island.hasTileAt(x, y, "structures") || island.hasTileAt(x, y, "Elevated Ground Cliff")) {
+            return TerrainType.WATER;
+          }
+          if (island.hasTileAt(x, y, "Elevated Ground")) return TerrainType.ELEVATED;
+          return island.hasTileAt(x, y, "Flat Ground") ? TerrainType.FLAT : TerrainType.WATER;
+        }
+        return terrainAt((x + 0.5) * island.tileWidth, (y + 0.5) * island.tileHeight);
+      };
+      this.scenery.populate(
+        mapType === "tiled" ? this.startData.seed ?? 0 : seed,
+        0, 0, island.width, island.height, at, this.enemyGroup.getChildren() as Enemy[],
+      );
     }
 
     // ============================================================
@@ -183,7 +209,7 @@ export class GameScene extends Phaser.Scene {
     // ============================================================
     // Step 7b: Shield Pickup
     // ============================================================
-    this.spawnShieldPickup(spawnPoints, shieldAt);
+    this.spawnShieldPickup(shieldAt);
 
     // ============================================================
     // Step 8: Camera Setup — Player ko follow karo
@@ -227,10 +253,11 @@ export class GameScene extends Phaser.Scene {
     );
   }
 
-  update(time: number) {
-    if (!this.world || !this.player.body) return;
+  update(time: number, delta: number) {
+    if (!this.player.body) return;
     const { center } = this.player.body;
-    this.world.update(time, center.x, center.y);
+    this.world?.update(time, center.x, center.y);
+    this.scenery.update(this.player, delta);
   }
 
   // ─────────────────────────────────────────────────────────────────
@@ -275,12 +302,11 @@ export class GameScene extends Phaser.Scene {
   ) {
     const projectile = projectileObj as Projectile;
     if (!this.player.active || !projectile.active) return;
-    if ((this.player.elevation?.z ?? 0) > ELEVATION_CONFIG.HIT_Z) return;
 
-    // if (projectile.behavior === "explosive") {
-    //   this.projectileSystem.detonate(projectile);
-    //   return;
-    // }
+    if (projectile.behavior === "explosive") {
+      this.projectileSystem.detonate(projectile);
+      return;
+    }
 
     const body = projectile.body as Phaser.Physics.Arcade.Body;
     const speed = Math.hypot(body.velocity.x, body.velocity.y) || 1;
@@ -336,25 +362,11 @@ export class GameScene extends Phaser.Scene {
     this.player?.getController()?.destroy();
     this.world?.destroy();
     this.world = undefined;
+    this.scenery.destroy();
     this.audioSystem.destroy();
   }
 
-  /** Spawn a floating shield pickup between player and enemies */
-  private spawnShieldPickup(
-    spawnPoints: {
-      player: { x: number; y: number } | null;
-      enemies: { x: number; y: number; type: string }[];
-    },
-    shieldAt?: { x: number; y: number },
-  ) {
-    const p = spawnPoints.player;
-    if (!p) return;
-
-    // Place shield halfway between player spawn and first enemy (or offset from player)
-    const e = spawnPoints.enemies[0];
-    const sx = shieldAt?.x ?? (e ? (p.x + e.x) / 2 : p.x + 128);
-    const sy = shieldAt?.y ?? (e ? (p.y + e.y) / 2 : p.y - 64);
-
+  private spawnShieldPickup({ x: sx, y: sy }: { x: number; y: number }) {
     const shield = this.add.sprite(sx, sy, `${AssetKeys.SHIELD_PICKUP}-1`);
     shield.play(AssetKeys.SHIELD_PICKUP);
     shield.setDepth(this.world ? sy : 15);

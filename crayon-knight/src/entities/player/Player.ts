@@ -15,6 +15,7 @@ import { DefendState } from "@/fsm/states/DefendState";
 import { JumpState } from "@/fsm/states/JumpState";
 import { EventBus } from "@/events/EventBus";
 import { EventKeys } from "@/constants/EventKeys";
+import type { Scenery } from "@/world/Scenery";
 import {
   TerrainQuery,
   ElevationComponent,
@@ -39,6 +40,7 @@ export class Player extends Entity {
 
   private controller: PlayerController;
   private enemyGroup?: Phaser.Physics.Arcade.Group;
+  private scenery?: Scenery;
   private lastAttackTime = 0;
   private lastAttackAnim: "attack" | "attack2" = "attack";
   public hasShield = false;
@@ -146,9 +148,13 @@ export class Player extends Entity {
       body.setAllowGravity(false);
     }
 
+    if ((this.elevation?.z ?? 0) <= ELEVATION_CONFIG.HIT_Z) {
+      this.scenery?.strike(zone);
+    }
+
     // Enemy group ke saath overlap check — agar hit ho toh damage do
     if (this.enemyGroup) {
-      this.scene.physics.add.overlap(
+      const overlap = this.scene.physics.add.overlap(
         zone,
         this.enemyGroup,
         (_hitbox, enemyObj) => {
@@ -162,6 +168,7 @@ export class Player extends Entity {
           }
         },
       );
+      zone.once("destroy", () => overlap.destroy());
     }
 
     // Hitbox ko 150ms baad destroy karo (attack window)
@@ -208,9 +215,9 @@ export class Player extends Entity {
     }
   }
 
-  /** Enemy group set karo taaki attack hitbox overlap check ho sake */
-  setEnemyGroup(group: Phaser.Physics.Arcade.Group) {
+  setAttackTargets(group: Phaser.Physics.Arcade.Group, scenery: Scenery) {
     this.enemyGroup = group;
+    this.scenery = scenery;
   }
 
   /** Controller getter — States ko input check karne ke liye chahiye */

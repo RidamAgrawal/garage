@@ -33,6 +33,23 @@ export enum EnemyType {
   GNOME = "gnome",
   LANCER = "lancer",
   HARPOON_FISH = "harpoonfish",
+  BARREL = "barrel",
+  BAT = "bat",
+  BEAR = "bear",
+  BEE = "bee",
+  GNOLL = "gnoll",
+  IMP = "imp",
+  LIZARD = "lizard",
+  MINOTAUR = "minotaur",
+  PANDA = "panda",
+  PIG_RIDER = "pigrider",
+  SHAMAN = "shaman",
+  SLINGER = "slinger",
+  THIEF = "thief",
+  TNT = "tnt",
+  TORCH = "torch",
+  TORCH_GOBLIN = "torchgoblin",
+  TURTLE = "turtle",
 }
 
 /**

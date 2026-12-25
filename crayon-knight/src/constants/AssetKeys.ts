@@ -54,6 +54,10 @@ export enum AssetKeys {
   HARPOON_FISH_RUN = "harpoonfish-run",
   HARPOON_FISH_ATTACK = "harpoonfish-attack",
   HARPOON_PROJECTILE = "harpoon-projectile",
+  DYNAMITE = "dynamite",
+  SHAMAN_PROJECTILE = "shaman-projectile",
+  SLINGER_STONE = "slinger-stone",
+  GNOLL_BONE = "gnoll-bone",
 
   // Tilesets
   DUNGEON_TILES = "DUNGEON_TILES",
@@ -66,6 +70,9 @@ export enum AssetKeys {
 
   // Pickups
   SHIELD_PICKUP = "shield-pickup",
+  GOLD_COIN = "gold-coin",
+  MEAT_PICKUP = "meat-pickup",
+  SPAWN_WOOD = "spawn-wood",
 
   // Effects
   SLASH_EFFECT = "SLASH_EFFECT",
@@ -73,11 +80,10 @@ export enum AssetKeys {
   BOMB_SPIN = "bomb-spin",
   BOMB_FUSE = "bomb-fuse",
   EXPLOSION = "explosion1",
+  BARREL_EXPLOSION = "barrel-explosion",
   SPLASH_EFFECT = "splash-effect",
-
-  // Generated pickup textures
-  GOLD_COIN = "gold-coin",
-  HEART_PICKUP = "heart-pickup",
+  DEAD_IN = "dead-in",
+  DEAD_OUT = "dead-out",
 
   // Audio
   BGM_DUNGEON = "BGM_DUNGEON",
@@ -100,18 +106,88 @@ export enum AssetKeys {
 // Agar koi sprite file ka naam alag hai (e.g. "Gnome_Walk.png"),
 // toh bhi key "gnome-run" hona chahiye taaki FSM ke saath match kare.
 
-export const AnimationAssets: Record<
-  string,
-  {
-    path: string;
-    frameWidth: number;
-    frameHeight: number;
-    frameRate: number;
-    start: number;
-    end: number;
-    repeat: -1 | 0;
-  }
-> = {
+interface AnimationAsset {
+  path: string;
+  frameWidth: number;
+  frameHeight: number;
+  frameRate: number;
+  start: number;
+  end: number;
+  repeat: -1 | 0;
+  /** Reuse another animation's texture for multi-row sprite sheets. */
+  textureKey?: string;
+}
+
+const enemies = "assets/characters/Enemies";
+const structures = "assets/tilesets/structures";
+
+function sheet(
+  path: string,
+  size: number,
+  frames: number,
+  frameRate: number,
+  repeat: -1 | 0,
+): AnimationAsset {
+  return {
+    path,
+    frameWidth: size,
+    frameHeight: size,
+    frameRate,
+    start: 0,
+    end: frames - 1,
+    repeat,
+  };
+}
+
+function enemyAnimations(
+  name: string,
+  size: number,
+  idle: number,
+  run: number,
+  attack: number,
+  movement = "Run",
+) {
+  const prefix = name.toLowerCase().replaceAll(" ", "");
+  const path = `${enemies}/${name}/${name}_`;
+  return {
+    [`${prefix}-idle`]: sheet(`${path}Idle.png`, size, idle, 8, -1),
+    [`${prefix}-run`]: sheet(`${path}${movement}.png`, size, run, 10, -1),
+    [`${prefix}-attack`]: sheet(`${path}Attack.png`, size, attack, 10, 0),
+  };
+}
+
+function enemyRows(
+  name: string,
+  size: number,
+  idleFrames: number,
+  [runStart, runEnd]: [number, number],
+  [attackStart, attackEnd]: [number, number],
+): Record<string, AnimationAsset> {
+  const prefix = name.toLowerCase();
+  const textureKey = `${prefix}-idle`;
+  const idle = sheet(`${enemies}/${name}/Red/${name}_Red.png`, size, idleFrames, 8, -1);
+  const row = { ...idle, textureKey, frameRate: 10 };
+  return {
+    [textureKey]: idle,
+    [`${prefix}-run`]: { ...row, start: runStart, end: runEnd },
+    [`${prefix}-attack`]: { ...row, start: attackStart, end: attackEnd, repeat: 0 },
+  };
+}
+
+export const AnimationAssets: Record<string, AnimationAsset> = {
+  ...Object.fromEntries([1, 2, 3, 4, 5].map((n) => [
+    `tree-${n}`,
+    {
+      ...sheet(`${structures}/Trees/Tree${n}.png`, 192, n === 5 ? 4 : 8, 6, -1),
+      frameHeight: n <= 2 ? 256 : 192,
+    },
+  ])),
+  ...Object.fromEntries([1, 2, 3, 4].map((n) => [
+    `bush-${n}`,
+    sheet(`${structures}/Bushes/Bushe${n}.png`, 128, 8, 6, -1),
+  ])),
+  [AssetKeys.SPAWN_WOOD]: sheet("assets/Particle FX/spawn_wood.png", 128, 7, 10, 0),
+
   // ─── Warrior (Player) ───
   [AssetKeys.WARRIOR_IDLE_WITH_SHIELD]: {
     path: "assets/characters/Player/Warrior/Warrior_Idle.png",
@@ -194,6 +270,35 @@ export const AnimationAssets: Record<
     end: 5,
     repeat: -1,
   },
+
+  // Enemy sheets: name, frame size, idle/run/attack frame counts.
+  ...enemyAnimations("Bat", 192, 6, 4, 7),
+  ...enemyAnimations("Bear", 256, 8, 5, 9),
+  ...enemyAnimations("Bee", 192, 8, 4, 11),
+  ...enemyAnimations("Gnoll", 192, 6, 8, 8),
+  ...enemyAnimations("Imp", 192, 12, 6, 12),
+  ...enemyAnimations("Lizard", 192, 7, 6, 9),
+  ...enemyAnimations("Minotaur", 320, 16, 8, 12, "Walk"),
+  ...enemyAnimations("Panda", 256, 10, 6, 13),
+  ...enemyAnimations("PigRider", 256, 8, 4, 7),
+  ...enemyAnimations("Shaman", 192, 8, 4, 10),
+  ...enemyAnimations("Slinger", 192, 10, 6, 9),
+  ...enemyAnimations("Torch Goblin", 192, 8, 6, 8),
+  ...enemyAnimations("Thief", 192, 6, 6, 6),
+  ...enemyAnimations("Turtle", 320, 10, 7, 10, "Walk"),
+  "minotaur-defend": sheet(`${enemies}/Minotaur/Minotaur_Guard.png`, 320, 11, 10, 0),
+  "panda-defend": sheet(`${enemies}/Panda/Panda_Guard.png`, 256, 8, 10, 0),
+  "turtle-defend": sheet(`${enemies}/Turtle/Turtle_Guard_In.png`, 320, 6, 10, 0),
+
+  // Packed sheets have empty cells between rows. Ranges are inclusive.
+  ...enemyRows("Barrel", 128, 1, [6, 12], [30, 32]),
+  ...enemyRows("TNT", 192, 6, [7, 12], [14, 20]),
+  ...enemyRows("Torch", 192, 7, [7, 12], [14, 19]),
+  [AssetKeys.DYNAMITE]: sheet(`${enemies}/TNT/Dynamite/Dynamite.png`, 64, 6, 12, -1),
+  [AssetKeys.SHAMAN_PROJECTILE]: sheet(`${enemies}/Shaman/Shaman_Projectile.png`, 128, 3, 12, -1),
+  [AssetKeys.SLINGER_STONE]: sheet("assets/Particle FX/stone_spin.png", 128, 4, 12, -1),
+  [AssetKeys.GNOLL_BONE]: sheet("assets/Particle FX/bone.png", 64, 4, 12, -1),
+  [AssetKeys.BARREL_EXPLOSION]: sheet("assets/Particle FX/Explosion_02.png", 192, 10, 16, 0),
 
   // ─── Skull (used by Skeleton enemy) ───
   [AssetKeys.SKULL_IDLE]: {
@@ -345,7 +450,6 @@ export const AnimationAssets: Record<
     frameRate: 10,
     repeat: 0,
   },
-  // TODO(antigravity): verify filename & frameWidth/frameHeight on disk.
   [AssetKeys.LANCER_IDLE]: {
     path: "assets/characters/Enemies/Lancer/Lancer_Idle.png",
     frameWidth: 256,
@@ -370,10 +474,9 @@ export const AnimationAssets: Record<
     frameHeight: 256,
     frameRate: 10,
     start: 0,
-    end: 7,
+    end: 6,
     repeat: 0,
   },
-  // TODO(antigravity): verify filename & frameWidth/frameHeight on disk.
   [AssetKeys.HARPOON_FISH_IDLE]: {
     path: "assets/characters/Enemies/Harpoon Fish/HarpoonFish_Idle.png",
     frameWidth: 192,
@@ -401,7 +504,6 @@ export const AnimationAssets: Record<
     end: 7,
     repeat: 0,
   },
-  // TODO(antigravity): verify filename & frameWidth/frameHeight on disk.
   [AssetKeys.HARPOON_PROJECTILE]: {
     path: "assets/characters/Enemies/Harpoon Fish/Harpoon.png",
     frameWidth: 64,
@@ -447,6 +549,42 @@ export const AnimationAssets: Record<
     frameRate: 16,
     repeat: 0,
   },
+  [AssetKeys.DEAD_IN]: {
+    path: "assets/Particle FX/dead_in.png",
+    frameWidth: 128,
+    frameHeight: 128,
+    start: 0,
+    end: 6,
+    frameRate: 16,
+    repeat: 0,
+  },
+  [AssetKeys.DEAD_OUT]: {
+    path: "assets/Particle FX/dead_out.png",
+    frameWidth: 128,
+    frameHeight: 128,
+    start: 0,
+    end: 6,
+    frameRate: 16,
+    repeat: 0,
+  },
+  [AssetKeys.GOLD_COIN]: {
+    path: "assets/Particle FX/spawn_gold.png",
+    frameWidth: 128,
+    frameHeight: 128,
+    start: 0,
+    end: 6,
+    frameRate: 16,
+    repeat: 0,
+  },
+  [AssetKeys.MEAT_PICKUP]: {
+    path: "assets/Particle FX/spawn_meat.png",
+    frameWidth: 128,
+    frameHeight: 128,
+    start: 0,
+    end: 6,
+    frameRate: 16,
+    repeat: 0,
+  },
   [AssetKeys.SHIELD_PICKUP]: {
     path: "assets/tilesets/Shield_Floating.png",
     frameWidth: 64,
@@ -483,6 +621,14 @@ export const AVATARS = Array.from({ length: 28 }, (_, i) => {
 });
 
 export const TILESET_IMAGES: TilesetImageEntry[] = [
+  ...[1, 2, 3, 4, 5].map((n) => ({
+    key: `stump-${n}`,
+    path: `${structures}/Trees/Stump${n}.png`,
+  })),
+  ...[1, 2, 3, 4].map((n) => ({
+    key: `rock-${n}`,
+    path: `${structures}/Rocks/Rock${n}.png`,
+  })),
   // ─── Terrain / Ground Tilesets ───
   { key: "Shadow", path: "assets/tilesets/Shadow.png" },
   { key: "Tilemap_color1", path: "assets/tilesets/Tilemap_color1.png" },
@@ -502,7 +648,7 @@ export const TILESET_IMAGES: TilesetImageEntry[] = [
     path: "assets/tilesets/Water Background color.png",
   },
   {
-    key: "Water Background color2",
+    key: "Water background Color2",
     path: "assets/tilesets/Water Background color2.png",
   },
   { key: "Water Foam1", path: "assets/tilesets/Water Foam1.png" },
@@ -518,11 +664,6 @@ export const TILESET_IMAGES: TilesetImageEntry[] = [
 
   // ─── Structure Tilesets ───
   { key: "Bridge_All", path: "assets/tilesets/structures/Bridge_All.png" },
-  { key: "Tree", path: "assets/tilesets/structures/Tree.png" },
-  { key: "Tree1", path: "assets/tilesets/structures/Tree1.png" },
-  { key: "Tree2", path: "assets/tilesets/structures/Tree2.png" },
-  { key: "Tree3", path: "assets/tilesets/structures/Tree3.png" },
-  { key: "Tree4", path: "assets/tilesets/structures/Tree4.png" },
 
   // ─── UI Elements ───
   { key: "Banner", path: "assets/UI Elements/Banners/Banner.png" },

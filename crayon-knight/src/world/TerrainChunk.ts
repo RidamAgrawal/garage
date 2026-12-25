@@ -14,6 +14,7 @@ import {
 import { chunkSeed, mulberry32 } from "@/world/PerlinNoise";
 import { collectLandMasks, landTransitionFrame } from "@/world/LandTransitions";
 import type { TerrainSampler } from "@/world/TerrainSampler";
+import type { Scenery } from "@/world/Scenery";
 import {
   BIOME_TILESET_KEYS,
   ELEVATION_TILESET_KEY,
@@ -22,6 +23,7 @@ import {
   ROCKS_TILESET_KEY,
   SHADOW_TILESET_KEY,
   WORLD_CONFIG,
+  enemyPool,
   tilesetFirstGid,
 } from "@/world/WorldConfig";
 
@@ -62,6 +64,7 @@ export interface ChunkEnemySpawn {
 export interface ChunkContext {
   scene: Phaser.Scene;
   sampler: TerrainSampler;
+  scenery?: Scenery;
   /** Shared group every chunk adds its merged cliff and shore rectangles to. */
   boundaries: Phaser.Physics.Arcade.StaticGroup;
   /** Player spawn tile: enemies never spawn within ENEMY.SAFE_RADIUS_TILES of it. */
@@ -177,6 +180,11 @@ export class TerrainChunk {
     this.placeRocks(isLand);
     this.buildBoundaries(at, isCliff, isLand);
     this.generateEnemySpawns(at, tx0, ty0);
+    if (this.ctx.scenery) {
+      this.zones.push(...this.ctx.scenery.populate(
+        sampler.seed, tx0, ty0, N, N, at, this.enemySpawns,
+      ));
+    }
   }
 
   updateView(view: Phaser.Geom.Rectangle, frame: number): void {
@@ -404,16 +412,9 @@ export class TerrainChunk {
     tx0: number,
     ty0: number,
   ): void {
-    const { MAX_PER_CHUNK, SAFE_RADIUS_TILES, TIERS } = WORLD_CONFIG.ENEMY;
+    const { MAX_PER_CHUNK, SAFE_RADIUS_TILES } = WORLD_CONFIG.ENEMY;
     const N = WORLD_CONFIG.CHUNK_SIZE;
     const distance = Math.max(Math.abs(this.cx), Math.abs(this.cy));
-
-    const pool: { type: EnemyType; elevatedOnly: boolean }[] = [];
-    for (const tier of TIERS) {
-      if (distance < tier.minChunkDistance) continue;
-      for (const type of tier.types) pool.push({ type, elevatedOnly: tier.elevatedOnly === true });
-    }
-    if (pool.length === 0) return;
 
     const rng = mulberry32(chunkSeed(this.ctx.sampler.seed, this.cx, this.cy));
     const count = Math.floor(rng() * (MAX_PER_CHUNK + 1));
@@ -444,16 +445,23 @@ export class TerrainChunk {
     }
 
     const ts = WORLD_CONFIG.TILE_SIZE;
-    for (let i = 0; i < count; i++) {
-      const entry = pool[Math.floor(rng() * pool.length)];
-      const candidates = entry.elevatedOnly ? plateau : open;
-      if (candidates.length === 0) continue;
+    // Draw both a type and one of its valid tiles without replacement.
+    const pool = [];
+    if (open.length) {
+      for (const type of enemyPool(false, distance)) pool.push({ type, candidates: open });
+    }
+    if (plateau.length) {
+      for (const type of enemyPool(true, distance)) pool.push({ type, candidates: plateau });
+    }
+    while (pool.length && this.enemySpawns.length < count) {
+      const [{ type, candidates }] = pool.splice(Math.floor(rng() * pool.length), 1);
+      if (!candidates.length) continue;
       const [tile] = candidates.splice(Math.floor(rng() * candidates.length), 1);
       this.enemySpawns.push({
         index: this.enemySpawns.length,
         x: (tx0 + tile.x) * ts + ts / 2,
         y: (ty0 + tile.y) * ts + ts / 2,
-        type: entry.type,
+        type,
       });
     }
   }

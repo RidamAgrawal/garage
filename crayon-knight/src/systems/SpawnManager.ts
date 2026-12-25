@@ -44,7 +44,7 @@ export class SpawnManager {
     y: number,
     type: string = "skeleton",
   ): Enemy | null {
-    const rawType = type.toLowerCase();
+    const rawType = type.toLowerCase().replace(/[\s_-]/g, "");
     const enemyType =
       rawType === "boss"
         ? EnemyType.GOBLIN
@@ -81,20 +81,14 @@ export class SpawnManager {
    * map ke alag-alag positions pe default enemies place karo
    */
   public spawnFallbackEnemies(mapWidth: number, mapHeight: number): void {
+    const types = Phaser.Utils.Array.Shuffle(Object.values(EnemyType));
     const positions = [
-      { x: mapWidth * 0.25, y: mapHeight * 0.25, type: "skeleton" },
-      { x: mapWidth * 0.75, y: mapHeight * 0.25, type: "slime" },
-      { x: mapWidth * 0.25, y: mapHeight * 0.75, type: "skeleton" },
-      { x: mapWidth * 0.75, y: mapHeight * 0.75, type: "goblin" },
-      { x: mapWidth * 0.5, y: mapHeight * 0.4, type: "bombfish" },
-      { x: mapWidth * 0.35, y: mapHeight * 0.55, type: "gnome" },
-      { x: mapWidth * 0.65, y: mapHeight * 0.55, type: "lancer" },
-      { x: mapWidth * 0.5, y: mapHeight * 0.75, type: "harpoonfish" },
+      [0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75],
+      [0.5, 0.4], [0.35, 0.55], [0.65, 0.55], [0.5, 0.75],
     ];
-
-    for (const pos of positions) {
-      this.spawnEnemyAt(pos.x, pos.y, pos.type);
-    }
+    positions.forEach(([x, y], i) =>
+      this.spawnEnemyAt(mapWidth * x, mapHeight * y, types[i]),
+    );
 
     console.log(
       "[SpawnManager] Fallback enemies spawned (Tiled Objects layer nahi mili)",

@@ -5,7 +5,7 @@ import { ENEMY_CONFIGS } from "@/config/BalanceConfig";
 import { EnemyType } from "@/types/game.types";
 
 /**
- * Slime Enemy — Contact damage with bouncy movement (uses Spider sprite)
+ * Slime Enemy — Melee attacks with bouncy movement (uses Spider sprite)
  *
  * Polymorphism: Same Enemy interface, different behavior
  * Slime ka patrol pattern bouncy hai — short bursts mein move karta hai
@@ -33,10 +33,7 @@ export class Slime extends Enemy {
 
     // Bouncy: move fast briefly, then stop
     const timeLeft = this.patrolTimer - time;
-    const burstMultiplier = timeLeft > 500 ? 1.5 : 0;
-    this.movement.move(
-      this.patrolDir.x * burstMultiplier,
-      this.patrolDir.y * burstMultiplier,
-    );
+    if (timeLeft > 500) this.steer(this.patrolDir.x, this.patrolDir.y, 1.5);
+    else this.movement.stop();
   }
 }

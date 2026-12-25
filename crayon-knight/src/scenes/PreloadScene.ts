@@ -50,6 +50,7 @@ export class PreloadScene extends Phaser.Scene {
 
     for (const assetKey in AnimationAssets) {
       const assetData = AnimationAssets[assetKey];
+      if (assetData.textureKey) continue;
       this.loadSpriteSheet(
         assetKey,
         assetData.path,

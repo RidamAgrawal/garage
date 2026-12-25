@@ -1,13 +1,12 @@
 import { IFSMState } from "@/fsm/IFSMState";
 
 /**
- * PatrolState — Enemy slowly wanders horizontally, then returns to idle.
+ * PatrolState — Enemy wanders, then returns to idle.
  * Transitions: player in range → chase, patrol timer done → idle.
  */
 export class PatrolState implements IFSMState {
   private entity: any;
   private endTime = 0;
-  private dirX = 1;
 
   constructor(entity: any) {
     this.entity = entity;
@@ -18,9 +17,6 @@ export class PatrolState implements IFSMState {
 
     // Patrol for 2–3 seconds
     this.endTime = this.entity.scene.time.now + 2000 + Math.random() * 1000;
-
-    // Pick horizontal direction, flip a coin
-    this.dirX = Math.random() < 0.5 ? -1 : 1;
   }
 
   update(time: number): void {
@@ -38,8 +34,7 @@ export class PatrolState implements IFSMState {
       return;
     }
 
-    // Slow horizontal movement (40% of normal speed)
-    this.entity.movement.move(this.dirX * 0.4, 0);
+    this.entity.patrol(time);
   }
 
   exit(): void {

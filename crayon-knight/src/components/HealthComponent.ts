@@ -93,6 +93,10 @@ export class HealthComponent implements IComponent {
     return this.currentHp <= 0;
   }
 
+  markDead(): void {
+    this.currentHp = 0;
+  }
+
   getCurrentHp(): number {
     return this.currentHp;
   }

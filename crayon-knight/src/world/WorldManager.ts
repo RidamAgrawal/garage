@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import type { Enemy } from "@/entities/enemies/Enemy";
 import type { SpawnManager } from "@/systems/SpawnManager";
+import type { Scenery } from "@/world/Scenery";
 import { TerrainType } from "@/types/game.types";
 import { TerrainChunk, chunkKey } from "@/world/TerrainChunk";
 import { bakeLandTransitions } from "@/world/LandTransitions";
@@ -52,6 +53,7 @@ export class WorldManager {
   private animationFrame = -1;
 
   private spawner?: SpawnManager;
+  private scenery?: Scenery;
   private readonly owners = new Map<Enemy, OwnedEnemy>();
   private readonly killedSpawns = new Map<string, Set<number>>();
   private destroyed = false;
@@ -86,8 +88,9 @@ export class WorldManager {
   }
 
   /** Connects the enemy factory and spawns the enemies of every chunk that is already loaded. */
-  attachSpawner(spawner: SpawnManager): void {
+  attachSpawner(spawner: SpawnManager, scenery: Scenery): void {
     this.spawner = spawner;
+    this.scenery = scenery;
     for (const chunk of this.chunks.values()) this.spawnEnemies(chunk);
   }
 
@@ -134,6 +137,7 @@ export class WorldManager {
     this.chunks.clear();
     this.boundaries?.destroy(true);
     this.spawner = undefined;
+    this.scenery = undefined;
     this.scene = undefined;
   }
 
@@ -169,6 +173,7 @@ export class WorldManager {
         sampler: this.sampler,
         boundaries: this.boundaries,
         spawnTile: this.spawnTile,
+        scenery: this.scenery,
       },
       cx,
       cy,
@@ -205,7 +210,7 @@ export class WorldManager {
     }
   }
 
-  /** Runs when an owned enemy is destroyed: by dying (after its fade) or by a chunk unloading. */
+  /** Runs when an owned enemy dies or its chunk unloads. */
   private onEnemyGone(enemy: Enemy): void {
     const info = this.owners.get(enemy);
     this.owners.delete(enemy);

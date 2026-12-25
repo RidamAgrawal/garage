@@ -13,14 +13,15 @@ export interface AnimConfig {
  */
 export function registerAllAnimations(scene: Phaser.Scene): void {
   for (const animKey in AnimationAssets) {
+    const asset = AnimationAssets[animKey];
     createSceneAnim(scene, {
       key: animKey,
-      frames: scene.anims.generateFrameNumbers(animKey, {
-        start: AnimationAssets[animKey].start,
-        end: AnimationAssets[animKey].end,
+      frames: scene.anims.generateFrameNumbers(asset.textureKey ?? animKey, {
+        start: asset.start,
+        end: asset.end,
       }),
-      frameRate: AnimationAssets[animKey].frameRate,
-      repeat: AnimationAssets[animKey].repeat,
+      frameRate: asset.frameRate,
+      repeat: asset.repeat,
     });
   }
 }
