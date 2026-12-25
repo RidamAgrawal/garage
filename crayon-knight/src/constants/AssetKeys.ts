@@ -57,6 +57,7 @@ export enum AssetKeys {
   DYNAMITE = "dynamite",
   SHAMAN_PROJECTILE = "shaman-projectile",
   SLINGER_STONE = "slinger-stone",
+  GNOLL_BONE = "gnoll-bone",
 
   // Tilesets
   DUNGEON_TILES = "DUNGEON_TILES",
@@ -71,6 +72,7 @@ export enum AssetKeys {
   SHIELD_PICKUP = "shield-pickup",
   GOLD_COIN = "gold-coin",
   MEAT_PICKUP = "meat-pickup",
+  SPAWN_WOOD = "spawn-wood",
 
   // Effects
   SLASH_EFFECT = "SLASH_EFFECT",
@@ -78,6 +80,7 @@ export enum AssetKeys {
   BOMB_SPIN = "bomb-spin",
   BOMB_FUSE = "bomb-fuse",
   EXPLOSION = "explosion1",
+  BARREL_EXPLOSION = "barrel-explosion",
   SPLASH_EFFECT = "splash-effect",
   DEAD_IN = "dead-in",
   DEAD_OUT = "dead-out",
@@ -116,6 +119,7 @@ interface AnimationAsset {
 }
 
 const enemies = "assets/characters/Enemies";
+const structures = "assets/tilesets/structures";
 
 function sheet(
   path: string,
@@ -171,6 +175,19 @@ function enemyRows(
 }
 
 export const AnimationAssets: Record<string, AnimationAsset> = {
+  ...Object.fromEntries([1, 2, 3, 4, 5].map((n) => [
+    `tree-${n}`,
+    {
+      ...sheet(`${structures}/Trees/Tree${n}.png`, 192, n === 5 ? 4 : 8, 6, -1),
+      frameHeight: n <= 2 ? 256 : 192,
+    },
+  ])),
+  ...Object.fromEntries([1, 2, 3, 4].map((n) => [
+    `bush-${n}`,
+    sheet(`${structures}/Bushes/Bushe${n}.png`, 128, 8, 6, -1),
+  ])),
+  [AssetKeys.SPAWN_WOOD]: sheet("assets/Particle FX/spawn_wood.png", 128, 7, 10, 0),
+
   // ─── Warrior (Player) ───
   [AssetKeys.WARRIOR_IDLE_WITH_SHIELD]: {
     path: "assets/characters/Player/Warrior/Warrior_Idle.png",
@@ -280,6 +297,8 @@ export const AnimationAssets: Record<string, AnimationAsset> = {
   [AssetKeys.DYNAMITE]: sheet(`${enemies}/TNT/Dynamite/Dynamite.png`, 64, 6, 12, -1),
   [AssetKeys.SHAMAN_PROJECTILE]: sheet(`${enemies}/Shaman/Shaman_Projectile.png`, 128, 3, 12, -1),
   [AssetKeys.SLINGER_STONE]: sheet("assets/Particle FX/stone_spin.png", 128, 4, 12, -1),
+  [AssetKeys.GNOLL_BONE]: sheet("assets/Particle FX/bone.png", 64, 4, 12, -1),
+  [AssetKeys.BARREL_EXPLOSION]: sheet("assets/Particle FX/Explosion_02.png", 192, 10, 16, 0),
 
   // ─── Skull (used by Skeleton enemy) ───
   [AssetKeys.SKULL_IDLE]: {
@@ -602,6 +621,14 @@ export const AVATARS = Array.from({ length: 28 }, (_, i) => {
 });
 
 export const TILESET_IMAGES: TilesetImageEntry[] = [
+  ...[1, 2, 3, 4, 5].map((n) => ({
+    key: `stump-${n}`,
+    path: `${structures}/Trees/Stump${n}.png`,
+  })),
+  ...[1, 2, 3, 4].map((n) => ({
+    key: `rock-${n}`,
+    path: `${structures}/Rocks/Rock${n}.png`,
+  })),
   // ─── Terrain / Ground Tilesets ───
   { key: "Shadow", path: "assets/tilesets/Shadow.png" },
   { key: "Tilemap_color1", path: "assets/tilesets/Tilemap_color1.png" },
@@ -621,7 +648,7 @@ export const TILESET_IMAGES: TilesetImageEntry[] = [
     path: "assets/tilesets/Water Background color.png",
   },
   {
-    key: "Water Background color2",
+    key: "Water background Color2",
     path: "assets/tilesets/Water Background color2.png",
   },
   { key: "Water Foam1", path: "assets/tilesets/Water Foam1.png" },
@@ -637,11 +664,6 @@ export const TILESET_IMAGES: TilesetImageEntry[] = [
 
   // ─── Structure Tilesets ───
   { key: "Bridge_All", path: "assets/tilesets/structures/Bridge_All.png" },
-  { key: "Tree", path: "assets/tilesets/structures/Tree.png" },
-  { key: "Tree1", path: "assets/tilesets/structures/Tree1.png" },
-  { key: "Tree2", path: "assets/tilesets/structures/Tree2.png" },
-  { key: "Tree3", path: "assets/tilesets/structures/Tree3.png" },
-  { key: "Tree4", path: "assets/tilesets/structures/Tree4.png" },
 
   // ─── UI Elements ───
   { key: "Banner", path: "assets/UI Elements/Banners/Banner.png" },

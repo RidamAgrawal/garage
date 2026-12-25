@@ -6,22 +6,25 @@ import { RunState } from "@/fsm/states/RunState";
 import { HurtState } from "@/fsm/states/HurtState";
 import { PatrolState } from "@/fsm/states/PatrolState";
 import { AttackState } from "@/fsm/states/AttackState";
+import { FuseState } from "@/fsm/states/FuseState";
 import { DefendState } from "@/fsm/states/DefendState";
 import { HealthComponent } from "@/components/HealthComponent";
 import { MovementComponent } from "@/components/MovementComponent";
 import { CombatComponent } from "@/components/CombatComponent";
 import { EventBus } from "@/events/EventBus";
+import { AssetKeys } from "@/constants/AssetKeys";
 import { EventKeys } from "@/constants/EventKeys";
 import type { Player } from "@/entities/player/Player";
 import { AssetProgressBar } from "@/ui/primitives/AssetProgressBar";
 import { EnemyBarBinder } from "@/ui/controllers/EnemyBarBinder";
-import { ELEVATION_CONFIG, type EnemyConfig } from "@/config/BalanceConfig";
+import { BARREL_CONFIG, ELEVATION_CONFIG, type EnemyConfig } from "@/config/BalanceConfig";
 import { EnemyType } from "@/types/game.types";
 import { chooseHeading, LOOK_AHEAD } from "./ContextSteering";
 import type {
   AnyProjectileConfig,
   AttackMode,
   EnemyDiedPayload,
+  ProjectileExplodedPayload,
   ProjectileFireRequest,
 } from "@/types/combat.types";
 
@@ -125,7 +128,9 @@ export class Enemy extends Entity {
     this.fsm.addState("idle", new IdleState(this));
     this.fsm.addState("patrol", new PatrolState(this));
     this.fsm.addState("chase", new RunState(this));
-    this.fsm.addState("attack", new AttackState(this));
+    this.fsm.addState("attack",
+      this.attackMode === "self-destruct" ? new FuseState(this) : new AttackState(this),
+    );
     this.fsm.addState("defend", new DefendState(this));
     this.fsm.addState("hurt", new HurtState(this));
     this.fsm.transition("idle");
@@ -173,11 +178,11 @@ export class Enemy extends Entity {
   executeAttack() {
     if (this.target) this.setFlipX(this.target.x < this.x);
     this.combat.performAttack(this.scene.time.now);
-    if (this.attackMode === "contact") return;
     if (this.attackMode === "ranged") {
       this.fireProjectile();
       return;
     }
+    if (this.attackMode !== "melee") return;
 
     const range = this.getAttackRange();
     if (
@@ -194,6 +199,25 @@ export class Enemy extends Entity {
         y: dy / dist,
       });
     }
+  }
+
+  detonate(): void {
+    if (!this.active || !this.body) return;
+    const { x, y } = this.body.center;
+    const blast: ProjectileExplodedPayload = {
+      x, y,
+      radius: BARREL_CONFIG.EXPLODE_RADIUS,
+      damage: this.combat.getAttackPower(),
+    };
+    const effect = this.scene.add.sprite(x, y, AssetKeys.BARREL_EXPLOSION)
+      .setDepth(y + blast.radius)
+      .play(AssetKeys.BARREL_EXPLOSION);
+    effect.once("animationcomplete", () => effect.destroy());
+
+    // Remember the spent barrel on chunk reload without awarding a player kill.
+    this.health.markDead();
+    this.destroy();
+    EventBus.emit(EventKeys.PROJECTILE_EXPLODED, blast);
   }
 
   private fireProjectile(): void {

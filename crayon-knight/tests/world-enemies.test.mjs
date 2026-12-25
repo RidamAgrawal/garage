@@ -64,7 +64,7 @@ function createWorldServer() {
   });
 }
 
-test("seeded chunks spawn the land roster with exactly five projectile attackers", async (t) => {
+test("seeded chunks spawn the land roster with six ranged attackers and one explosive barrel", async (t) => {
   const vite = await createWorldServer();
   t.after(() => vite.close());
   const { TerrainChunk } = await vite.ssrLoadModule("/src/world/TerrainChunk.ts");
@@ -98,12 +98,16 @@ test("seeded chunks spawn the land roster with exactly five projectile attackers
   assert.deepEqual(seen, new Set(Object.keys(ENEMY_CONFIGS)));
   assert.equal(seen.size, 25);
   assert.ok(seen.has("torchgoblin"));
-  const ranged = new Set(["tnt", "shaman", "slinger", "harpoonfish", "bombfish"]);
+  const ranged = new Set(["gnoll", "tnt", "shaman", "slinger", "harpoonfish", "bombfish"]);
+  const bone = AnimationAssets[ENEMY_CONFIGS.gnoll.projectile.animKey];
+  assert.equal(bone.path, "assets/Particle FX/bone.png");
+  assert.equal(bone.end - bone.start + 1, 4);
   for (const type of seen) {
     const config = ENEMY_CONFIGS[type];
     const prefix = config.animPrefix ?? type;
     assert.ok(config.attackRange > 0, type);
-    assert.equal(config.attackMode, ranged.has(type) ? "ranged" : "melee", type);
+    const mode = type === "barrel" ? "self-destruct" : ranged.has(type) ? "ranged" : "melee";
+    assert.equal(config.attackMode, mode, type);
     assert.equal(!!config.projectile, ranged.has(type), type);
     if (config.projectile) assert.ok(AnimationAssets[config.projectile.animKey]);
     for (const state of ["idle", "run", "attack"]) {
@@ -113,6 +117,48 @@ test("seeded chunks spawn the land roster with exactly five projectile attackers
       if (asset.textureKey) assert.equal(AnimationAssets[asset.textureKey].path, asset.path);
     }
   }
+});
+
+test("a barrel needs an uninterrupted fuse and stops ticking when unloaded", async (t) => {
+  const vite = await createWorldServer();
+  t.after(() => vite.close());
+  const { StateMachine } = await vite.ssrLoadModule("/src/fsm/StateMachine.ts");
+  const { FuseState } = await vite.ssrLoadModule("/src/fsm/states/FuseState.ts");
+  const { BARREL_CONFIG, ENEMY_CONFIGS } = await vite.ssrLoadModule("/src/config/BalanceConfig.ts");
+  const { FUSE_MS, EXPLODE_RADIUS } = BARREL_CONFIG;
+  const fsm = new StateMachine();
+  let distance = ENEMY_CONFIGS.barrel.attackRange;
+  let blasts = 0;
+  const barrel = {
+    fsm,
+    animPrefix: "barrel",
+    movement: { stop() {} },
+    play(anim) {
+      assert.deepEqual(anim, { key: "barrel-attack", repeat: -1 });
+    },
+    isPlayerInRange: (range) => distance <= range,
+    detonate() {
+      blasts++;
+      fsm.stop();
+    },
+  };
+  fsm.addState("attack", new FuseState(barrel)).addState("chase", {});
+  fsm.transition("attack");
+  fsm.update(0, FUSE_MS - 1);
+  distance = EXPLODE_RADIUS + 1;
+  fsm.update(0, 1);
+  assert.ok(fsm.isInState("chase"));
+  distance = ENEMY_CONFIGS.barrel.attackRange;
+  fsm.transition("attack");
+  fsm.update(0, FUSE_MS - 1);
+  assert.equal(blasts, 0);
+  fsm.update(0, 1);
+  fsm.update(0, FUSE_MS);
+  assert.equal(blasts, 1);
+  fsm.transition("attack");
+  fsm.stop();
+  fsm.update(0, FUSE_MS);
+  assert.equal(blasts, 1);
 });
 
 test("chunk reloads remember partial and complete defeats until the run ends", async (t) => {

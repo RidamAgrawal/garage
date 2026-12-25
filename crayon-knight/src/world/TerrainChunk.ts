@@ -14,6 +14,7 @@ import {
 import { chunkSeed, mulberry32 } from "@/world/PerlinNoise";
 import { collectLandMasks, landTransitionFrame } from "@/world/LandTransitions";
 import type { TerrainSampler } from "@/world/TerrainSampler";
+import type { Scenery } from "@/world/Scenery";
 import {
   BIOME_TILESET_KEYS,
   ELEVATION_TILESET_KEY,
@@ -63,6 +64,7 @@ export interface ChunkEnemySpawn {
 export interface ChunkContext {
   scene: Phaser.Scene;
   sampler: TerrainSampler;
+  scenery?: Scenery;
   /** Shared group every chunk adds its merged cliff and shore rectangles to. */
   boundaries: Phaser.Physics.Arcade.StaticGroup;
   /** Player spawn tile: enemies never spawn within ENEMY.SAFE_RADIUS_TILES of it. */
@@ -178,6 +180,11 @@ export class TerrainChunk {
     this.placeRocks(isLand);
     this.buildBoundaries(at, isCliff, isLand);
     this.generateEnemySpawns(at, tx0, ty0);
+    if (this.ctx.scenery) {
+      this.zones.push(...this.ctx.scenery.populate(
+        sampler.seed, tx0, ty0, N, N, at, this.enemySpawns,
+      ));
+    }
   }
 
   updateView(view: Phaser.Geom.Rectangle, frame: number): void {

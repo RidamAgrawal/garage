@@ -48,6 +48,11 @@ export const PROJECTILE_CONFIG = {
   EXPLODE_RADIUS: 56,
 } as const;
 
+export const BARREL_CONFIG = {
+  FUSE_MS: 1200,
+  EXPLODE_RADIUS: 64,
+} as const;
+
 export const LOOT_CONFIG = {
   MEAT_CHANCE: 0.2,
   MEAT_HEAL: 1,
@@ -120,12 +125,28 @@ export const ENEMY_CONFIGS: Record<EnemyType, EnemyConfig> = {
   [EnemyType.BARREL]: {
     ...smallEnemy,
     speed: 75,
+    attackMode: "self-destruct",
+    attackRange: 44,
     attackPower: 2,
-    attackCooldownMs: 1400,
+    attackCooldownMs: 0,
     size: { width: 48, height: 56 },
     offset: { x: 40, y: 36 },
   },
-  [EnemyType.GNOLL]: { ...smallEnemy, maxHp: 4, attackRange: 38 },
+  [EnemyType.GNOLL]: {
+    ...rangedEnemy,
+    maxHp: 4,
+    speed: 90,
+    projectile: {
+      id: "bone",
+      animKey: AssetKeys.GNOLL_BONE,
+      behavior: "linear",
+      fireDelayMs: 500,
+      speed: 220,
+      scale: 0.5,
+      originOffset: new Phaser.Math.Vector2(0, -10),
+      collision: { shape: "circle", radius: 18 },
+    },
+  },
   [EnemyType.IMP]: { ...smallEnemy, speed: 105, attackCooldownMs: 1300, barTop: 0.14 },
   [EnemyType.LIZARD]: { ...smallEnemy, maxHp: 5, attackRange: 40, barTop: 0.08 },
   [EnemyType.THIEF]: { ...smallEnemy, speed: 135, attackCooldownMs: 800 },
