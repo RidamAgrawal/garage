@@ -1,3 +1,5 @@
+import type { SpawnGroup } from "@/world/TerrainSampler";
+
 /**
  * Game Types
  * Core interfaces and types for the game.
@@ -22,6 +24,10 @@ export enum TerrainType {
 export interface GameStartData {
   mapType?: "infinite" | "procedural" | "tiled";
   seed?: number;
+  roomId?: string;
+  runId?: string;
+  role?: keyof SpawnGroup;
+  spawns?: SpawnGroup;
 }
 
 export enum EnemyType {

@@ -1,3 +1,5 @@
+import { EventBus } from "@/events/EventBus";
+import { EventKeys } from "@/constants/EventKeys";
 import { SceneKeys } from "@/constants/SceneKeys";
 import { runState } from "@/state/RunState";
 import type Phaser from "phaser";
@@ -7,7 +9,9 @@ export class PauseController {
 
   resume(): void {
     this.scene.scene.stop(SceneKeys.PAUSE);
-    this.scene.scene.resume(SceneKeys.GAME);
+    if (this.scene.scene.isPaused(SceneKeys.GAME))
+      this.scene.scene.resume(SceneKeys.GAME);
+    else EventBus.emit(EventKeys.LOCAL_PAUSE_CHANGED, false);
   }
 
   options(): void {

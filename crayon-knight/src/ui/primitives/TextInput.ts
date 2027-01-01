@@ -34,6 +34,7 @@ export interface TextInputEvents {
   focus: () => void;
   blur: () => void;
   submit: () => void;
+  cancel: () => void;
 }
 
 export class TextInput<
@@ -359,8 +360,10 @@ export class TextInput<
     if (event.isComposing) return;
     if (event.key === "Enter" || event.key === "Escape") {
       event.preventDefault();
-      if (event.key === "Escape") this.blur();
-      else if (!event.repeat) this.emit("submit");
+      if (event.key === "Escape") {
+        this.blur();
+        this.emit("cancel");
+      } else if (!event.repeat) this.emit("submit");
     }
   };
 

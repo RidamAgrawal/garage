@@ -114,7 +114,7 @@ export const AnimationAssets: Record<
 > = {
   // ─── Warrior (Player) ───
   [AssetKeys.WARRIOR_IDLE_WITH_SHIELD]: {
-    path: "assets/characters/Player/Warrior/Warrior_Idle.png",
+    path: "assets/characters/Player/Warrior/Blue/Warrior_Idle.png",
     frameWidth: 192,
     frameHeight: 192,
     frameRate: 8,
@@ -123,7 +123,7 @@ export const AnimationAssets: Record<
     repeat: -1,
   },
   [AssetKeys.WARRIOR_IDLE]: {
-    path: "assets/characters/Player/Warrior/Warrior_Idle_Without_Shield.png",
+    path: "assets/characters/Player/Warrior/Blue/Warrior_Idle_Without_Shield.png",
     frameWidth: 192,
     frameHeight: 192,
     frameRate: 8,
@@ -132,7 +132,7 @@ export const AnimationAssets: Record<
     repeat: -1,
   },
   [AssetKeys.WARRIOR_RUN_WITH_SHIELD]: {
-    path: "assets/characters/Player/Warrior/Warrior_Run.png",
+    path: "assets/characters/Player/Warrior/Blue/Warrior_Run.png",
     frameWidth: 192,
     frameHeight: 192,
     frameRate: 8,
@@ -141,7 +141,7 @@ export const AnimationAssets: Record<
     repeat: -1,
   },
   [AssetKeys.WARRIOR_RUN]: {
-    path: "assets/characters/Player/Warrior/Warrior_Run_Without_Shield.png",
+    path: "assets/characters/Player/Warrior/Blue/Warrior_Run_Without_Shield.png",
     frameWidth: 192,
     frameHeight: 192,
     frameRate: 8,
@@ -150,7 +150,7 @@ export const AnimationAssets: Record<
     repeat: -1,
   },
   [AssetKeys.WARRIOR_ATTACK_WITH_SHIELD]: {
-    path: "assets/characters/Player/Warrior/Warrior_Attack1.png",
+    path: "assets/characters/Player/Warrior/Blue/Warrior_Attack1.png",
     frameWidth: 192,
     frameHeight: 192,
     frameRate: 12, // Attack fast feel kare
@@ -159,7 +159,7 @@ export const AnimationAssets: Record<
     repeat: 0, // Attack sirf ek baar chale, phir idle mein jaaye
   },
   [AssetKeys.WARRIOR_ATTACK]: {
-    path: "assets/characters/Player/Warrior/Warrio_Attack1_Without_Shield.png",
+    path: "assets/characters/Player/Warrior/Blue/Warrio_Attack1_Without_Shield.png",
     frameWidth: 192,
     frameHeight: 192,
     frameRate: 12, // Attack fast feel kare
@@ -168,7 +168,7 @@ export const AnimationAssets: Record<
     repeat: 0, // Attack sirf ek baar chale, phir idle mein jaaye
   },
   [AssetKeys.WARRIOR_ATTACK2_WITH_SHIELD]: {
-    path: "assets/characters/Player/Warrior/Warrior_Attack2.png",
+    path: "assets/characters/Player/Warrior/Blue/Warrior_Attack2.png",
     frameWidth: 192,
     frameHeight: 192,
     frameRate: 12,
@@ -177,7 +177,7 @@ export const AnimationAssets: Record<
     repeat: 0,
   },
   [AssetKeys.WARRIOR_ATTACK2]: {
-    path: "assets/characters/Player/Warrior/Warrior_Attack2_Without_Shield.png",
+    path: "assets/characters/Player/Warrior/Blue/Warrior_Attack2_Without_Shield.png",
     frameWidth: 192,
     frameHeight: 192,
     frameRate: 12,
@@ -186,7 +186,7 @@ export const AnimationAssets: Record<
     repeat: 0,
   },
   [AssetKeys.WARRIOR_GUARD]: {
-    path: "assets/characters/Player/Warrior/Warrior_Guard.png",
+    path: "assets/characters/Player/Warrior/Blue/Warrior_Guard.png",
     frameWidth: 192,
     frameHeight: 192,
     frameRate: 8,
@@ -458,6 +458,31 @@ export const AnimationAssets: Record<
   },
 };
 
+export const WARRIOR_PREFIX = {
+  host: "warrior",
+  guest: "warrior-red",
+  guest2: "warrior-purple",
+  guest3: "warrior-yellow",
+  guest4: "warrior-black",
+} as const;
+
+// Only Blue has a complete shieldless set. Other shields are cosmetic.
+for (const color of ["Red", "Purple", "Yellow", "Black"]) {
+  for (const [action, key] of Object.entries({
+    idle: AssetKeys.WARRIOR_IDLE_WITH_SHIELD,
+    run: AssetKeys.WARRIOR_RUN_WITH_SHIELD,
+    attack: AssetKeys.WARRIOR_ATTACK_WITH_SHIELD,
+    attack2: AssetKeys.WARRIOR_ATTACK2_WITH_SHIELD,
+    defend: AssetKeys.WARRIOR_GUARD,
+  })) {
+    const blue = AnimationAssets[key];
+    AnimationAssets[`warrior-${color.toLowerCase()}-${action}`] = {
+      ...blue,
+      path: blue.path.replace("/Blue/", `/${color}/`),
+    };
+  }
+}
+
 // =============================================
 // 🗺️ Tileset Image Registry
 // =============================================
@@ -619,6 +644,8 @@ export const TILESET_IMAGES: TilesetImageEntry[] = [
   { key: "Cursor_3", path: "assets/UI Elements/Cursors/Cursor_03.png" },
   { key: "Cursor_4", path: "assets/UI Elements/Cursors/Cursor_04.png" },
   { key: "pauseIcon", path: "assets/UI Elements/Icons/Icon_15.png" },
+  { key: "chatIcon", path: "assets/UI Elements/Icons/Icon_25.png" },
+  { key: "chatOffIcon", path: "assets/UI Elements/Icons/Icon_26.png" },
   { key: "coinIcon", path: "assets/UI Elements/Icons/Icon_03.png" },
   { key: "meatIcon", path: "assets/UI Elements/Icons/Icon_04.png" },
   { key: "swordIcon", path: "assets/UI Elements/Icons/Icon_05.png" },

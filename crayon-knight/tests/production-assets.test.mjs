@@ -23,11 +23,33 @@ test("production includes only registered runtime assets and requires every file
   t.after(() => vite.close());
   const {
     AnimationAssets,
+    WARRIOR_PREFIX,
     AVATARS,
     TILESET_IMAGES,
     TILEMAPS,
     MEDIEVAL_SHARP_FONT,
   } = await vite.ssrLoadModule("/src/constants/AssetKeys.ts");
+  assert.deepEqual(WARRIOR_PREFIX, {
+    host: "warrior",
+    guest: "warrior-red",
+    guest2: "warrior-purple",
+    guest3: "warrior-yellow",
+    guest4: "warrior-black",
+  });
+  for (const color of ["Blue", "Red", "Purple", "Yellow", "Black"]) {
+    const prefix =
+      color === "Blue" ? "warrior" : `warrior-${color.toLowerCase()}`;
+    for (const action of ["idle", "run", "attack", "attack2", "defend"]) {
+      const asset = AnimationAssets[`${prefix}-${action}`];
+      assert.ok(
+        asset.path.startsWith(`assets/characters/Player/Warrior/${color}/`),
+      );
+      assert.equal(
+        asset.path.includes("Without_Shield"),
+        color === "Blue" && action !== "defend",
+      );
+    }
+  }
   assert.equal(AVATARS.length, 28);
   for (const [i, avatar] of AVATARS.entries()) {
     const n = String(i + 1).padStart(2, "0");

@@ -1,0 +1,16 @@
+{
+  "name": "crayon-knight-rooms",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lan": "tsc && node lan.mjs",
+    "dev": "tsc && node --env-file-if-exists=../.env dev.mjs",
+    "demo": "tsc && node demo.mjs",
+    "test": "tsc && node --test --test-reporter=spec *.test.mjs"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261223.1",
+    "miniflare": "5.20261217.1",
+    "typescript": "5.8.3"
+  }
+}

@@ -10,6 +10,7 @@ import { GameOverScene } from "@/scenes/GameOverScene";
 import { PauseScene } from "@/scenes/PauseScene";
 import { OptionsScene } from "@/scenes/OptionsScene";
 import { ProfileScene } from "@/scenes/ProfileScene";
+import { LobbyScene } from "./scenes/LobbyScene";
 
 // Scene list register karo (order matters for first scene)
 const config: Phaser.Types.Core.GameConfig = {
@@ -25,6 +26,7 @@ const config: Phaser.Types.Core.GameConfig = {
     PauseScene,
     OptionsScene,
     ProfileScene,
+    LobbyScene,
   ],
 };
 

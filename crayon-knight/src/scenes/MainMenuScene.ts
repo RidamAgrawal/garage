@@ -9,12 +9,14 @@ import { AssetPanel } from "@/ui/primitives/AssetPanel";
 import { AssetButton } from "@/ui/primitives/AssetButton";
 import { RibbonHeader } from "@/ui/primitives/RibbonHeader";
 import { GameConfig } from "@/config/GameConfig";
+import { ProfileController } from "@/ui/controllers/ProfileController";
+import { multiplayerController } from "@/ui/controllers/MultiplayerController";
 
 const PANEL_WIDTH = 720;
 const PANEL_HEIGHT = 416;
 const MENU_BUTTON_WIDTH = 320;
 const MENU_BUTTON_HEIGHT = 64;
-const MENU_BUTTON_GAP = 16;
+const MENU_BUTTON_GAP = 8;
 const MENU_BUTTON_STEP = MENU_BUTTON_HEIGHT + MENU_BUTTON_GAP;
 const HEADER_WIDTH = 400;
 const HEADER_SCALE = 2;
@@ -38,6 +40,7 @@ export class MainMenuScene extends Phaser.Scene {
     const { width, height } = this.cameras.main;
 
     const auth = new AuthController();
+    let pendingProfile: ProfileController | undefined;
     const centreX = width / 2;
     const centreY = height / 2;
 
@@ -73,18 +76,71 @@ export class MainMenuScene extends Phaser.Scene {
         mode: "three-slice",
         interactiveProps: { cursor: CURSORS.hand },
       });
-    const newGame = menuButton("NEW GAME", -MENU_BUTTON_STEP).on(
+    const newGame = menuButton("NEW GAME", -1.5 * MENU_BUTTON_STEP).on(
       "click",
       () => {
         if (auth.isLoading || auth.authState.status === "checking") {
           return;
         }
-
-        this.scene.start(SceneKeys.GAME);
+        cancelProfileCheck();
+        // Phaser retains the previous scene data unless a new object is passed.
+        this.scene.start(SceneKeys.GAME, {});
       },
     );
-    const account = menuButton("CHECKING", 0);
-    const profile = menuButton("PROFILE", 0);
+    const multiplayer = menuButton("MULTIPLAYER", -0.5 * MENU_BUTTON_STEP).on(
+      "click",
+      async () => {
+        if (pendingProfile || auth.isLoading) return;
+        if (auth.authState.status === "checking") return;
+        if (this.scene.isActive(SceneKeys.LOBBY)) return;
+
+        feedback.setText("");
+        if (auth.authState.status === "guest") {
+          this.scene.launch(SceneKeys.AUTH);
+          this.scene.pause();
+          return;
+        }
+        if (auth.authState.status === "unavailable") {
+          checkSession();
+          return;
+        }
+        const check = new ProfileController();
+        pendingProfile = check;
+        syncAuth();
+        try {
+          await check.load();
+          if (
+            pendingProfile !== check ||
+            !this.scene.isActive() ||
+            auth.isLoading
+          ) {
+            return;
+          }
+          if (check.accountChanged) {
+            feedback.setText("Session changed. Try again.");
+            return;
+          }
+          if (!check.ready) {
+            feedback.setText(check.message || "Unable to load profile.");
+            return;
+          }
+
+          const destination = check.username
+            ? SceneKeys.LOBBY
+            : SceneKeys.PROFILE;
+          this.scene.launch(destination);
+          this.scene.pause();
+        } catch {
+          if (pendingProfile === check && this.scene.isActive()) {
+            feedback.setText("Unable to load profile. Try again.");
+          }
+        } finally {
+          if (pendingProfile === check) cancelProfileCheck();
+        }
+      },
+    );
+    const account = menuButton("CHECKING", 0.5 * MENU_BUTTON_STEP);
+    const profile = menuButton("PROFILE", 0.5 * MENU_BUTTON_STEP);
 
     profile.setX(centreX - 92).setVisible(false);
 
@@ -100,6 +156,7 @@ export class MainMenuScene extends Phaser.Scene {
 
       if (this.scene.isActive(SceneKeys.PROFILE)) return;
 
+      cancelProfileCheck();
       this.scene.launch(SceneKeys.PROFILE);
       this.scene.pause();
     });
@@ -112,7 +169,8 @@ export class MainMenuScene extends Phaser.Scene {
     const syncAuth = () => {
       const { status } = auth.authState;
 
-      const signedIn = status === "authenticated";
+      const lan = import.meta.env.MODE === "lan";
+      const signedIn = status === "authenticated" && !lan;
 
       profile.setVisible(signedIn);
 
@@ -124,43 +182,67 @@ export class MainMenuScene extends Phaser.Scene {
 
       account.setProps({
         width: signedIn ? 168 : MENU_BUTTON_WIDTH,
-        label: labels[status],
-        disabled: auth.isLoading || status === "checking",
+        label: lan
+          ? "LAN TEST"
+          : auth.isLoading
+            ? labels.checking
+            : labels[status],
+        disabled: lan || auth.isLoading || status === "checking",
       });
+
+      multiplayer.setProps({
+        label: pendingProfile ? "CHECKING" : "MULTIPLAYER",
+        disabled:
+          auth.isLoading || status === "checking" || Boolean(pendingProfile),
+      });
+      if (status === "unavailable" && !auth.isLoading) {
+        feedback.setText("Session unavailable. Try again.");
+      }
+    };
+    const cancelProfileCheck = () => {
+      pendingProfile = undefined;
+      syncAuth();
     };
     const checkSession = () => {
-      account.setProps({ label: labels.checking, disabled: true });
       void auth.restoreSession();
+      syncAuth();
     };
     account.on("click", () => {
       if (auth.isLoading) return;
+      feedback.setText("");
       switch (auth.authState.status) {
         case "guest":
           this.scene.launch(SceneKeys.AUTH);
           this.scene.pause();
           break;
         case "authenticated":
-          account.setProps({ label: "SIGNING OUT", disabled: true });
           void auth.logout();
+          cancelProfileCheck();
+          account.setProps({ label: "SIGNING OUT" });
           break;
         case "unavailable":
           checkSession();
           break;
       }
     });
-    EventBus.on(EventKeys.AUTH_STATE_CHANGED, syncAuth);
-    checkSession();
+    const options = menuButton("OPTIONS", 1.5 * MENU_BUTTON_STEP).on(
+      "click",
+      () => {
+        if (this.scene.isActive(SceneKeys.OPTIONS)) return;
 
-    const options = menuButton("OPTIONS", MENU_BUTTON_STEP).on("click", () => {
-      if (this.scene.isActive(SceneKeys.OPTIONS)) return;
-      this.scene.launch(SceneKeys.OPTIONS, { callerKey: SceneKeys.MAIN_MENU });
-    });
+        cancelProfileCheck();
+        this.scene.launch(SceneKeys.OPTIONS, {
+          callerKey: SceneKeys.MAIN_MENU,
+        });
+      },
+    );
 
     const menu = this.add.container(0, 0, [
       panel,
       ribbon,
       logo,
       newGame,
+      multiplayer,
       account,
       profile,
       options,
@@ -185,21 +267,25 @@ export class MainMenuScene extends Phaser.Scene {
         .on("pointerup", () => window.location.assign(path));
       menu.add(link);
     }
-    const notice = auth.consumeOAuthNotice();
-    if (notice) {
-      const noticeY = options.y + MENU_BUTTON_HEIGHT / 2 + MENU_BUTTON_GAP;
-      const feedback = this.add
-        .text(centreX, noticeY, notice, {
-          fontFamily: UITheme.fonts.body,
-          fontSize: 18,
-          fontStyle: "bold",
-          color: "#fff2cb",
-          shadow: { offsetY: 2, color: "#302319", fill: true },
-        })
-        .setOrigin(0.5);
-      menu.add(feedback);
-      account.once("click", () => feedback.destroy());
+
+    const noticeY = options.y + MENU_BUTTON_HEIGHT / 2 + MENU_BUTTON_GAP;
+    const feedback = this.add
+      .text(centreX, noticeY, auth.consumeOAuthNotice(), {
+        fontFamily: UITheme.fonts.body,
+        fontSize: 18,
+        fontStyle: "bold",
+        color: "#fff2cb",
+        shadow: { offsetY: 2, color: "#302319", fill: true },
+      })
+      .setOrigin(0.5);
+    menu.add(feedback);
+    const room = multiplayerController.currentState;
+    if (room.status === "error") {
+      feedback.setText(room.message);
+      multiplayerController.leave();
     }
+    EventBus.on(EventKeys.AUTH_STATE_CHANGED, syncAuth);
+    checkSession();
 
     const layout = () => {
       const { width, height } = this.scale;
@@ -209,6 +295,7 @@ export class MainMenuScene extends Phaser.Scene {
     layout();
     this.scale.on("resize", layout);
     this.events.once("shutdown", () => {
+      pendingProfile = undefined;
       this.scale.off("resize", layout);
       EventBus.off(EventKeys.AUTH_STATE_CHANGED, syncAuth);
     });

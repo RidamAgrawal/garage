@@ -209,7 +209,7 @@ h1 {
 }
 .knight {
   left: 8%;
-  background: url("/assets/characters/Player/Warrior/Warrior_Idle.png") 0
+  background: url("/assets/characters/Player/Warrior/Blue/Warrior_Idle.png") 0
     1.15rem / 120rem 15rem no-repeat;
 }
 .skull {

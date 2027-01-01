@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createServer } from "vite";
 
-test("seeded terrain agrees across signed chunk halos and unloaded point queries", async () => {
+test("seeded terrain agrees across signed chunk halos and unloaded point queries", async (t) => {
   const vite = await createServer({
     server: { middlewareMode: true, ws: false, watch: null },
     appType: "custom",
@@ -14,6 +14,50 @@ test("seeded terrain agrees across signed chunk halos and unloaded point queries
       await vite.ssrLoadModule("/src/world/WorldConfig.ts");
     const { TerrainType } = await vite.ssrLoadModule("/src/types/game.types.ts");
     const { CHUNK_SIZE: size, TILE_SIZE: tile } = WORLD_CONFIG;
+    await t.test("safe pairs are deterministic and preserve the solo spawn", () => {
+      for (const [seed, solo, host, guest] of [
+        [0, [-3, -3], [-3, -3], [-2, -3]],
+        [4, [-3, -1], [-3, -1], [-3, 0]],
+        [12345, [3, 2], [-4, -1], [-5, -1]],
+      ]) {
+        const terrain = new TerrainSampler(seed);
+        const pair = terrain.findSafeSpawns(["host", "guest"]);
+        assert.deepEqual(pair, new TerrainSampler(seed).findSafeSpawns(["host", "guest"]));
+        const point = ([tx, ty]) => ({ tx, ty, x: (tx + 0.5) * tile, y: (ty + 0.5) * tile });
+        assert.deepEqual(terrain.findSafeSpawn(), point(solo));
+        assert.deepEqual(pair, { host: point(host), guest: point(guest) });
+        for (const { tx, ty } of [pair.host, pair.guest]) {
+          assert.ok(terrain.fillTerrain(tx - 1, ty - 1, 3, 3).every(v => v === TerrainType.FLAT));
+        }
+      }
+    });
+
+    await t.test("rooms get distinct, deterministic clearings even with empty seats", () => {
+      const roles = ["host", "guest", "guest2", "guest3", "guest4"];
+      const terrain = new TerrainSampler(12345);
+      assert.equal(terrain.findSafeSpawns(["host"]), null);
+      assert.equal(terrain.findSafeSpawns(["host", "guest", "guest"]), null);
+      for (const seats of [roles.slice(0, 3), roles.slice(0, 4), roles, ["host", "guest4", "guest"]]) {
+        const group = terrain.findSafeSpawns(seats);
+        assert.deepEqual(Object.keys(group), seats);
+        assert.deepEqual(group, new TerrainSampler(12345).findSafeSpawns(seats));
+        const points = Object.values(group);
+        assert.equal(new Set(points.map(p => [p.tx, p.ty].join())).size, seats.length);
+        for (const { tx, ty } of points)
+          assert.ok(terrain.fillTerrain(tx - 1, ty - 1, 3, 3).every(v => v === TerrainType.FLAT));
+      }
+    });
+
+    await t.test("spawn search stops at the radius even when only one tile fits", () => {
+      const terrain = new TerrainSampler(0, { ...WORLD_CONFIG, SPAWN_SEARCH_RADIUS: 0 });
+      terrain.terrainAtTile = () => TerrainType.FLAT;
+      assert.ok(terrain.findSafeSpawn());
+      assert.equal(terrain.findSafeSpawns(["host", "guest"]), null);
+      terrain.terrainAtTile = () => TerrainType.WATER;
+      assert.equal(terrain.findSafeSpawn(), null);
+      assert.equal(terrain.findSafeSpawns(["host", "guest"]), null);
+    });
+
     const sampler = new TerrainSampler(12345);
     const noise = new PerlinNoise(sampler.seed);
 

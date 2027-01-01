@@ -4,7 +4,7 @@ import type { SpawnManager } from "@/systems/SpawnManager";
 import { TerrainType } from "@/types/game.types";
 import { TerrainChunk, chunkKey } from "@/world/TerrainChunk";
 import { bakeLandTransitions } from "@/world/LandTransitions";
-import { TerrainSampler, type TilePoint } from "@/world/TerrainSampler";
+import { TerrainSampler, type SpawnGroup, type TilePoint } from "@/world/TerrainSampler";
 import { WORLD_CONFIG } from "@/world/WorldConfig";
 
 export interface WorldStart {
@@ -47,6 +47,7 @@ export class WorldManager {
   private spawnTile: TilePoint = { tx: 0, ty: 0, x: 0, y: 0 };
   private readonly chunks = new Map<string, TerrainChunk>();
   private queue: QueuedChunk[] = [];
+  private peers: { cx: number; cy: number }[] = [];
   private playerChunkX = Number.NaN;
   private playerChunkY = Number.NaN;
   private animationFrame = -1;
@@ -59,15 +60,21 @@ export class WorldManager {
   /**
    * Finds a safe spawn and queues the nearest chunks before creating the player.
    */
-  init(scene: Phaser.Scene, seed: number = Math.floor(Math.random() * 2 ** 31)): WorldStart {
+  init(
+    scene: Phaser.Scene,
+    seed: number = Math.floor(Math.random() * 2 ** 31),
+    spawns?: SpawnGroup,
+    role: keyof SpawnGroup = "host",
+  ): WorldStart {
     this.scene = scene;
     this.destroyed = false;
     this.animationFrame = -1;
     bakeLandTransitions(scene.textures);
     this.sampler = new TerrainSampler(seed);
-    const spawn = this.sampler.findSafeSpawn();
+    const spawn = spawns?.[role] ?? this.sampler.findSafeSpawn();
     if (!spawn) throw new Error(`[World] No safe spawn found for seed ${seed}`);
-    this.spawnTile = spawn;
+    // Keep enemy exclusion identical while each camera loads its own starting chunk.
+    this.spawnTile = spawns?.host ?? spawn;
     this.boundaries = scene.physics.add.staticGroup();
 
     // The ocean texture is solid, so the camera clear already draws the entire backdrop.
@@ -92,13 +99,17 @@ export class WorldManager {
   }
 
   /** Call every frame with the same body position used by ElevationComponent. */
-  update(time: number, playerX: number, playerY: number): void {
+  update(time: number, playerX: number, playerY: number, peers: readonly { x: number; y: number }[] = []): void {
     if (!this.scene || this.destroyed) return;
 
     const chunkPx = WORLD_CONFIG.CHUNK_SIZE * WORLD_CONFIG.TILE_SIZE;
     const pcx = Math.floor(playerX / chunkPx);
     const pcy = Math.floor(playerY / chunkPx);
-    if (pcx !== this.playerChunkX || pcy !== this.playerChunkY) {
+    const peersChanged = peers.length !== this.peers.length || peers.some((p, i) =>
+      Math.floor(p.x / chunkPx) !== this.peers[i].cx || Math.floor(p.y / chunkPx) !== this.peers[i].cy
+    );
+    if (pcx !== this.playerChunkX || pcy !== this.playerChunkY || peersChanged) {
+      this.peers = peers.map(p => ({ cx: Math.floor(p.x / chunkPx), cy: Math.floor(p.y / chunkPx) }));
       this.playerChunkX = pcx;
       this.playerChunkY = pcy;
       this.refreshWindow();
@@ -130,6 +141,7 @@ export class WorldManager {
     this.killedSpawns.clear();
     this.clearedChunks.clear();
     this.queue = [];
+    this.peers = [];
     for (const chunk of this.chunks.values()) chunk.destroy();
     this.chunks.clear();
     this.boundaries?.destroy(true);
@@ -145,20 +157,29 @@ export class WorldManager {
 
     for (const chunk of [...this.chunks.values()]) {
       const d = Math.max(Math.abs(chunk.cx - this.playerChunkX), Math.abs(chunk.cy - this.playerChunkY));
-      if (d > UNLOAD_RADIUS) this.unloadChunk(chunk.key);
+      if (d > UNLOAD_RADIUS && !this.peers.some(p =>
+        Math.abs(chunk.cx - p.cx) <= 1 && Math.abs(chunk.cy - p.cy) <= 1
+      )) this.unloadChunk(chunk.key);
     }
 
-    const queue: QueuedChunk[] = [];
-    for (let dy = -LOAD_RADIUS; dy <= LOAD_RADIUS; dy++) {
-      for (let dx = -LOAD_RADIUS; dx <= LOAD_RADIUS; dx++) {
-        const cx = this.playerChunkX + dx;
-        const cy = this.playerChunkY + dy;
-        const key = chunkKey(cx, cy);
-        if (!this.chunks.has(key)) queue.push({ key, cx, cy, d2: dx * dx + dy * dy });
+    const queued = new Map<string, QueuedChunk>();
+    const queueAround = (x: number, y: number, radius: number) => {
+      for (let dy = -radius; dy <= radius; dy++) {
+        for (let dx = -radius; dx <= radius; dx++) {
+          const cx = x + dx;
+          const cy = y + dy;
+          const key = chunkKey(cx, cy);
+          const d2 = dx * dx + dy * dy;
+          if (!this.chunks.has(key) && d2 < (queued.get(key)?.d2 ?? Infinity)) {
+            queued.set(key, { key, cx, cy, d2 });
+          }
+        }
       }
-    }
-    queue.sort((a, b) => a.d2 - b.d2);
-    this.queue = queue;
+    };
+    queueAround(this.playerChunkX, this.playerChunkY, LOAD_RADIUS);
+    // Off-camera knights only need their immediate collider neighborhood.
+    for (const peer of this.peers) queueAround(peer.cx, peer.cy, 1);
+    this.queue = [...queued.values()].sort((a, b) => a.d2 - b.d2);
   }
 
   private buildChunk(cx: number, cy: number): void {
@@ -227,5 +248,22 @@ export class WorldManager {
   // FOLLOW_UPDATE runs after camera movement and before Phaser collects visible layers.
   private syncView(cam: Phaser.Cameras.Scene2D.Camera): void {
     for (const chunk of this.chunks.values()) chunk.updateView(cam.worldView, this.animationFrame);
+  }
+
+  hasGroundAt(x: number, y: number): boolean {
+    const size = WORLD_CONFIG.TILE_SIZE * WORLD_CONFIG.CHUNK_SIZE;
+    return this.chunks.has(chunkKey(Math.floor(x / size), Math.floor(y / size)));
+  }
+
+  areSpawnChunksReady(spawns: SpawnGroup): boolean {
+    const { SPAWN_CLEARANCE: radius, CHUNK_SIZE: size } = WORLD_CONFIG;
+    for (const { tx, ty } of Object.values(spawns)) {
+      for (let cy = Math.floor((ty - radius) / size); cy <= Math.floor((ty + radius) / size); cy++) {
+        for (let cx = Math.floor((tx - radius) / size); cx <= Math.floor((tx + radius) / size); cx++) {
+          if (!this.chunks.has(chunkKey(cx, cy))) return false;
+        }
+      }
+    }
+    return true;
   }
 }

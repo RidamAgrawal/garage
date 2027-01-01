@@ -111,12 +111,18 @@ export class GameOverScene extends Phaser.Scene {
         return;
       runState.reset(PLAYER_CONFIG.maxHp);
       this.scene.stop(SceneKeys.GAME_OVER);
-      this.scene.start(SceneKeys.GAME, this.startData);
+      this.scene.start(SceneKeys.GAME, {
+        ...this.startData,
+        roomId: undefined,
+        runId: undefined,
+        role: undefined,
+        spawns: undefined,
+      });
     };
 
     // Retry & Main Menu buttons
     const retryRun = new AssetButton(this, cx, cy + 25, {
-      label: "RETRY",
+      label: this.startData?.roomId ? "RETRY SOLO" : "RETRY",
       width: 320,
       height: 64,
       textureKey: "Button_Blue_3Slides",
