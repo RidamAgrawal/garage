@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import { Entity } from "@/entities/Entity";
-import { PlayerController } from "./PlayerController";
+import type { PlayerInput } from "./PlayerController";
 import { StateMachine } from "@/fsm/StateMachine";
 import { IdleState } from "@/fsm/states/IdleState";
 import { RunState } from "@/fsm/states/RunState";
@@ -37,19 +37,26 @@ export class Player extends Entity {
   public combat: CombatComponent;
   public elevation: ElevationComponent | null = null;
 
-  private controller: PlayerController;
+  private readonly controller: PlayerInput;
   private enemyGroup?: Phaser.Physics.Arcade.Group;
   private lastAttackTime = 0;
   private lastAttackAnim: "attack" | "attack2" = "attack";
   public hasShield = false;
+  public respawns = 0;
   private isDrowning = false;
 
-  constructor(scene: Phaser.Scene, x: number, y: number) {
-    super(scene, x, y, AssetKeys.WARRIOR_IDLE);
+  constructor(
+    scene: Phaser.Scene,
+    x: number,
+    y: number,
+    playerInput: PlayerInput,
+    animPrefix = "warrior",
+  ) {
+    super(scene, x, y, `${animPrefix}-idle`);
 
     // Animation prefix — FSM states isse use karke animation build karte hain
     // e.g. "warrior" → "warrior-idle", "warrior-run", "warrior-attack"
-    this.animPrefix = "warrior";
+    this.animPrefix = animPrefix;
 
     // Physics body setup — hitbox ko sprite se chhota rakhte hain
     // taaki collision natural feel kare
@@ -83,7 +90,7 @@ export class Player extends Entity {
 
     // Input Controller — Player ke input ko alag class mein handle karna
     // Single Responsibility Principle: Player class input reading nahi karti
-    this.controller = new PlayerController(scene);
+    this.controller = playerInput;
 
     // === State Machine Setup ===
     // Complex if-else chains ki jagah, har behavior ek State class mein hai
@@ -214,7 +221,7 @@ export class Player extends Entity {
   }
 
   /** Controller getter — States ko input check karne ke liye chahiye */
-  getController(): PlayerController {
+  getController(): PlayerInput {
     return this.controller;
   }
 
@@ -276,10 +283,14 @@ export class Player extends Entity {
     EventBus.emit(EventKeys.SHIELD_PICKED_UP);
   }
 
-  public attachElevation(terrainAt: TerrainQuery): void {
-    this.elevation = new ElevationComponent(terrainAt, () =>
-      this.fellInWater(),
-    );
+  public attachElevation(terrainAt: TerrainQuery, waterDamage = true): void {
+    this.elevation = new ElevationComponent(terrainAt, () => {
+      if (waterDamage) this.fellInWater();
+      else {
+        this.respawns++;
+        this.elevation?.respawn();
+      }
+    });
     this.addComponent("elevation", this.elevation); // call after body.setSize/setOffset
   }
 
@@ -330,9 +341,6 @@ export class Player extends Entity {
   destroy(fromScene?: boolean) {
     if (!this.scene) return;
     this.fsm.stop();
-    if (this.controller) {
-      this.controller.destroy();
-    }
     super.destroy(fromScene);
   }
 }

@@ -3,6 +3,23 @@ import { EventBus } from "@/events/EventBus";
 import { EventKeys } from "@/constants/EventKeys";
 import type { TouchInputPayload } from "@/types/input.types";
 
+export type PlayerInput = Pick<
+  PlayerController,
+  | "getMovementDirection"
+  | "isJumpJustPressed"
+  | "isAttackPressed"
+  | "isDefensePressed"
+  | "isDefenseDown"
+>;
+
+export const NEUTRAL_INPUT: PlayerInput = {
+  getMovementDirection: () => ({ x: 0, y: 0 }),
+  isAttackPressed: () => false,
+  isDefenseDown: () => false,
+  isDefensePressed: () => false,
+  isJumpJustPressed: () => false,
+};
+
 /**
  * PlayerController handles input for the player.
  * Hindi: Encapsulation ka use karte hue input logic ko ek alag class mein rakha gaya hai.
@@ -18,6 +35,33 @@ export class PlayerController {
   private specialKey: Phaser.Input.Keyboard.Key;
   private virtualHeld = new Set<string>();
   private virtualPressed = new Set<string>();
+  private chatFocused = false;
+  private suspended = false;
+  onJumpPress?: () => void;
+  private jumpAt = -Infinity;
+  private captureJump = () => {
+    if (this.blocked) return;
+    this.jumpAt = performance.now();
+    this.onJumpPress?.();
+  };
+  private get blocked() {
+    return this.chatFocused || this.suspended;
+  }
+  get jumpHeld() {
+    return (
+      !this.blocked && (this.jumpKey.isDown || this.virtualHeld.has("jump"))
+    );
+  }
+  setSuspended(value: boolean) {
+    this.suspended = value;
+    this.resetInputs();
+  }
+
+  readonly explorationInput: PlayerInput = {
+    ...NEUTRAL_INPUT,
+    getMovementDirection: () => this.getMovementDirection(),
+    isJumpJustPressed: () => this.isJumpJustPressed(),
+  };
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
@@ -49,6 +93,7 @@ export class PlayerController {
     this.specialKey = this.scene.input.keyboard.addKey(
       Phaser.Input.Keyboard.KeyCodes.X,
     );
+    this.jumpKey.on("down", this.captureJump);
     EventBus.on(EventKeys.TOUCH_INPUT, this.onTouchInput);
   }
 
@@ -56,6 +101,7 @@ export class PlayerController {
    * Get the movement direction based on held keys.
    */
   getMovementDirection(): { x: number; y: number } {
+    if (this.blocked) return { x: 0, y: 0 };
     let dirX = 0;
     let dirY = 0;
 
@@ -94,6 +140,7 @@ export class PlayerController {
    * Check if attack was just pressed.
    */
   isAttackPressed(): boolean {
+    if (this.blocked) return false;
     return (
       Phaser.Input.Keyboard.JustDown(this.attackKey) ||
       Phaser.Input.Keyboard.JustDown(this.specialKey) ||
@@ -105,6 +152,7 @@ export class PlayerController {
    * Check if special attack was just pressed.
    */
   isSpecialPressed(): boolean {
+    if (this.blocked) return false;
     return (
       Phaser.Input.Keyboard.JustDown(this.specialKey) ||
       this.consumeVirtual("special")
@@ -115,16 +163,17 @@ export class PlayerController {
    * Check if jump was just pressed.
    */
   isJumpJustPressed(): boolean {
-    return (
-      Phaser.Input.Keyboard.JustDown(this.jumpKey) ||
-      this.consumeVirtual("jump")
-    );
+    if (this.blocked) return false;
+    const pressed = performance.now() - this.jumpAt < 120;
+    this.jumpAt = -Infinity;
+    return pressed;
   }
 
   /**
    * Check if defense was just pressed
    */
   isDefensePressed(): boolean {
+    if (this.blocked) return false;
     return (
       Phaser.Input.Keyboard.JustDown(this.defenseKey) ||
       Phaser.Input.Keyboard.JustDown(this.defenseKeyL) ||
@@ -136,6 +185,7 @@ export class PlayerController {
    * Check if defense is currently held down
    */
   isDefenseDown(): boolean {
+    if (this.blocked) return false;
     return (
       this.defenseKey.isDown ||
       this.defenseKeyL.isDown ||
@@ -144,9 +194,12 @@ export class PlayerController {
   }
 
   private onTouchInput = (input: TouchInputPayload): void => {
+    if (this.blocked) return;
     if (input.down) {
-      if (!this.virtualHeld.has(input.action))
-        this.virtualPressed.add(input.action);
+      if (!this.virtualHeld.has(input.action)) {
+        if (input.action === "jump") this.captureJump();
+        else this.virtualPressed.add(input.action);
+      }
       this.virtualHeld.add(input.action);
     } else {
       this.virtualHeld.delete(input.action);
@@ -160,10 +213,28 @@ export class PlayerController {
     return false;
   }
 
+  get isChatFocused(): boolean {
+    return this.chatFocused;
+  }
+
+  public setChatFocused(focused: boolean): void {
+    this.chatFocused = focused;
+    this.resetInputs();
+  }
+
+  public resetInputs(): void {
+    this.jumpAt = -Infinity;
+    this.virtualHeld.clear();
+    this.virtualPressed.clear();
+    this.scene.input.keyboard?.resetKeys();
+  }
+
   /**
    * Cleanup resources.
    */
   destroy(): void {
+    this.jumpKey.off("down", this.captureJump);
+    this.onJumpPress = undefined;
     EventBus.off(EventKeys.TOUCH_INPUT, this.onTouchInput);
     this.virtualHeld.clear();
     this.virtualPressed.clear();

@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Crayon Knight · Room chat preview</title>
+    <style>
+      body {
+        margin: 0;
+        background: #183840;
+      }
+    </style>
+  </head>
+  <body>
+    <script type="module">
+      import Phaser from "phaser";
+      import {
+        MEDIEVAL_SHARP_FONT,
+        TILESET_IMAGES,
+      } from "/src/constants/AssetKeys.ts";
+      import { ChatPanel } from "/src/ui/components/ChatPanel.ts";
+
+      const textures = [
+        "Water Background color",
+        "woodTable",
+        "Ribbon_Blue_3Slides",
+        "SpecialPaper_sum",
+        "Button_Blue_3Slides",
+        "Button_Hover_3Slides",
+        "Button_Blue_3Slides_Pressed",
+      ];
+      new Phaser.Game({
+        type: Phaser.AUTO,
+        width: 800,
+        height: 500,
+        pixelArt: true,
+        scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+        scene: {
+          preload() {
+            this.load.bitmapFont(
+              "medievalSharp",
+              "/" + MEDIEVAL_SHARP_FONT.texture,
+              "/" + MEDIEVAL_SHARP_FONT.data,
+            );
+            for (const { key, path } of TILESET_IMAGES) {
+              if (textures.includes(key)) this.load.image(key, "/" + path);
+            }
+          },
+          create() {
+            this.add
+              .tileSprite(400, 250, 800, 500, "Water Background color")
+              .setTint(0x7798a5);
+            const panel = new ChatPanel(this, 400, 250, {
+              width: 640,
+              height: 360,
+              messages: [],
+              canMute: true,
+            });
+            panel.on("toggleMute", () => {
+              panel.setProps({ peerMuted: !panel.getProps().peerMuted });
+            });
+            let messages = [
+              {
+                id: 1,
+                sender: "Agam",
+                text: "Which way to the castle?",
+                isLocal: false,
+              },
+              {
+                id: 2,
+                sender: "You",
+                text: "Cross the bridge and follow the river.",
+                isLocal: true,
+              },
+              {
+                id: 3,
+                sender: "Agam",
+                text: "I see two goblins by the gate.",
+                isLocal: false,
+              },
+              {
+                id: 4,
+                sender: "You",
+                text: "I'll distract them. Grab the treasure and meet me back at the bridge.",
+                isLocal: true,
+              },
+            ];
+            const input = document.querySelector("input");
+            const sent = [];
+            const record = (text) => sent.push(text);
+            panel.on("send", record);
+            const submit = (text) => {
+              input.value = text;
+              input.dispatchEvent(new Event("input"));
+              input.dispatchEvent(
+                new KeyboardEvent("keydown", { key: "Enter" }),
+              );
+            };
+            submit("  ");
+            submit("😀".repeat(201));
+            submit("😀".repeat(200));
+            submit("  Ready!  ");
+            console.assert(
+              sent.length === 2 &&
+                sent[0] === "😀".repeat(200) &&
+                sent[1] === "Ready!",
+              "Validate code points and send trimmed text once",
+            );
+            panel.off("send", record);
+            panel.setProps({ messages });
+            console.assert(
+              input.value === "  Ready!  ",
+              "New messages must preserve the draft",
+            );
+            panel.clearDraft();
+            console.assert(
+              input.value === "",
+              "Clearing the draft must reset the input",
+            );
+
+            panel.on("send", (text) => {
+              messages = [
+                ...messages,
+                {
+                  id: messages.at(-1).id + 1,
+                  sender: "You",
+                  text,
+                  isLocal: true,
+                },
+              ].slice(-50);
+              panel.setProps({ messages });
+              panel.clearDraft();
+            });
+          },
+        },
+      });
+    </script>
+  </body>
+</html>

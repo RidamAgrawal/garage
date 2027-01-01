@@ -61,6 +61,28 @@ test("authentication controller", async (t) => {
   }
 
   await t.test(
+    "a profile error stays distinct from a missing username on retry",
+    async (t) => {
+      const { form } = setup(
+        t,
+        session(),
+        Response.json({ success: false, message: "Offline" }, { status: 503 }),
+        Response.json({ success: true, profile: null }),
+      );
+      await form.restoreSession();
+      const check = new ProfileController();
+      await check.load();
+      assert.equal(check.ready, false);
+      assert.equal(check.busy, false);
+      assert.equal(check.message, "Offline");
+
+      await check.load();
+      assert.equal(check.ready, true);
+      assert.equal(check.username, "");
+    },
+  );
+
+  await t.test(
     "profile edits are saved once for the signed-in player",
     async (t) => {
       const profile = { username: "Knight_1", avatarId: 28 };

@@ -75,6 +75,62 @@ test("chunk reloads remember partial and complete defeats until the run ends", a
         main: Object.assign(new EventEmitter(), { setBackgroundColor() {} }),
       },
     };
+    await t.test(
+      "spawn roles across a chunk boundary share the enemy exclusion center",
+      async () => {
+        const { TerrainSampler } = await vite.ssrLoadModule(
+          "/src/world/TerrainSampler.ts",
+        );
+        const spawns = new TerrainSampler(4).findSafeSpawns(["host", "guest"]);
+        for (const role of ["host", "guest"]) {
+          const local = new WorldManager();
+          const { spawn } = local.init(scene, 4, spawns, role);
+          const { x, y } = spawns[role];
+          assert.deepEqual(spawn, { x, y });
+          assert.equal(local.playerChunkY, role === "host" ? -1 : 0);
+          assert.deepEqual(local.spawnTile, spawns.host);
+          assert.equal(local.areSpawnChunksReady(spawns), false);
+          local.buildChunk(2, 2);
+          local.buildChunk(-1, local.playerChunkY);
+          assert.equal(local.areSpawnChunksReady(spawns), false);
+          local.buildChunk(-1, role === "host" ? 0 : -1);
+          assert.equal(local.areSpawnChunksReady(spawns), true);
+          local.destroy();
+        }
+      },
+    );
+    await t.test(
+      "spawn clearance needs colliders beyond the spawn chunk",
+      () => {
+        const local = new WorldManager();
+        const spawns = { host: { tx: 14, ty: 2 }, guest: { tx: 15, ty: 2 } };
+        local.init(scene, 4);
+        local.buildChunk(0, 0);
+        assert.equal(local.areSpawnChunksReady(spawns), false);
+        local.buildChunk(1, 0);
+        assert.equal(local.areSpawnChunksReady(spawns), true);
+        local.destroy();
+      },
+    );
+    await t.test(
+      "distant guest colliders stay loaded when the host changes regions",
+      () => {
+        const local = new WorldManager();
+        local.init(scene, 12345);
+        const guest = { x: -10 * size - 1, y: 15 * size };
+        assert.equal(local.hasGroundAt(guest.x, guest.y), false);
+        for (let i = 0; i < 40; i++) local.update(i, 32, 32, [guest]);
+        for (const dx of [-size, 0, size])
+          for (const dy of [-size, 0, size])
+            assert.equal(local.hasGroundAt(guest.x + dx, guest.y + dy), true);
+        local.update(41, 20 * size, 0, [guest]);
+        assert.equal(local.hasGroundAt(guest.x, guest.y), true);
+        assert.equal(local.hasGroundAt(0, 0), false);
+        local.update(42, 20 * size, 0, []);
+        assert.equal(local.hasGroundAt(guest.x, guest.y), false);
+        local.destroy();
+      },
+    );
     const world = new WorldManager();
     const startRun = () => {
       world.init(scene, 12345);

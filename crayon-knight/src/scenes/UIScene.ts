@@ -1,15 +1,21 @@
 import Phaser from "phaser";
 import { SceneKeys } from "@/constants/SceneKeys";
+import { EventKeys } from "@/constants/EventKeys";
+import { EventBus } from "@/events/EventBus";
 import { AssetProgressBar } from "@/ui/primitives/AssetProgressBar";
 import { GoldDisplay } from "@/ui/components/GoldDisplay";
+import { ChatPanel } from "@/ui/components/ChatPanel";
 import { TouchPad } from "@/ui/components/TouchPad";
 import { AssetButton } from "@/ui/primitives/AssetButton";
 import { HudController } from "@/ui/controllers/HudController";
+import { multiplayerController } from "@/ui/controllers/MultiplayerController";
+import { RoomChatController } from "@/ui/controllers/RoomChatController";
 import { TouchInputController } from "@/ui/controllers/TouchInputController";
 import { CURSORS } from "@/ui/Cursors";
 import { PLAYER_CONFIG } from "@/config/BalanceConfig";
 import { GameText } from "@/ui/GameText";
 import { GameConfig } from "@/config/GameConfig";
+import { UITheme } from "@/ui/core/UITheme";
 
 /**
  * UI Scene
@@ -17,7 +23,9 @@ import { GameConfig } from "@/config/GameConfig";
  * EventBus ke through communication karta hai.
  */
 export class UIScene extends Phaser.Scene {
-  private isDebug = Boolean(GameConfig.physics?.arcade?.debug || this.physics?.world?.drawDebug);
+  private isDebug = Boolean(
+    GameConfig.physics?.arcade?.debug || this.physics?.world?.drawDebug,
+  );
   private healthBar!: AssetProgressBar;
   private goldDisplay!: GoldDisplay;
   private hudController?: HudController;
@@ -28,6 +36,10 @@ export class UIScene extends Phaser.Scene {
   private onResize?: () => void;
   private debugGraphics?: Phaser.GameObjects.Graphics;
   private debugTargets: Array<{ getBounds: () => Phaser.Geom.Rectangle }> = [];
+  private chatPanel?: ChatPanel;
+  private chatButton?: AssetButton;
+  private chatController?: RoomChatController;
+  private loadingLabel?: Phaser.GameObjects.Text;
 
   constructor() {
     super({ key: SceneKeys.UI });
@@ -86,9 +98,36 @@ export class UIScene extends Phaser.Scene {
         iconSize: radius * 0.75,
       });
       pause.setPosition(width - 36 * unit, 36 * unit);
+      this.loadingLabel?.setPosition(width / 2, height * 0.25).setScale(unit);
+      if (this.chatPanel && this.chatButton) {
+        const spacing = 2 * radius + 8 * unit;
+        this.chatButton.setProps({
+          width: 2 * radius,
+          height: 2 * radius,
+          iconSize: radius * 1.2,
+        });
+        this.chatButton.setPosition(
+          pause.x - spacing * (this.fullscreenButton ? 2 : 1),
+          pause.y,
+        );
+        const compact = this.touchPad && height < 480 * unit;
+        this.chatPanel.setProps({ height: compact ? 296 : 320 });
+        const bottom = (compact ? 132 : this.touchPad ? 160 : 36) * unit;
+        const availableWidth =
+          width > height ? width / 2 - 48 * unit : width - 32 * unit;
+        const scale = Math.min(
+          unit,
+          availableWidth / this.chatPanel.width,
+          Math.max(0.5, (height - 104 - bottom) / this.chatPanel.height),
+        );
+        this.chatPanel
+          .setScale(scale)
+          .setPosition(
+            16 * unit + this.chatPanel.displayWidth / 2,
+            height - bottom - this.chatPanel.displayHeight / 2,
+          );
+      }
     };
-    this.onResize();
-    this.scale.on("resize", this.onResize);
     this.hudController = new HudController(
       this.healthBar,
       this.goldDisplay,
@@ -100,6 +139,30 @@ export class UIScene extends Phaser.Scene {
       this.touchController = new TouchInputController(this.touchPad);
     }
     this.addFullscreenButton();
+    const state = multiplayerController.currentState;
+    if (state.status === "connected" && state.room.phase !== "lobby") {
+      this.createChat();
+      if (state.room.phase === "loading") {
+        this.loadingLabel = this.add
+          .text(0, 0, "", {
+            fontFamily: UITheme.fonts.body,
+            fontSize: 18,
+            fontStyle: "bold",
+            color: "#fff2cb",
+            backgroundColor: "#302319",
+            padding: { x: 12, y: 8 },
+          })
+          .setOrigin(0.5);
+        EventBus.on(
+          EventKeys.MULTIPLAYER_STATE_CHANGED,
+          this.syncLoading,
+          this,
+        );
+        this.syncLoading();
+      }
+    }
+    this.onResize();
+    this.scale.on("resize", this.onResize);
     if (this.isDebug) {
       this.debugTargets = [
         this.healthBar,
@@ -120,7 +183,37 @@ export class UIScene extends Phaser.Scene {
     this.events.once("shutdown", this.shutdown, this);
   }
 
+  private syncLoading(): void {
+    const state = multiplayerController.currentState;
+    const loading =
+      state.status === "connected" && state.room.phase === "loading";
+    this.pauseButton?.setProps({ disabled: loading });
+    if (loading) {
+      this.loadingLabel?.setText(
+        multiplayerController.localWorldReady
+          ? "Waiting for other players…"
+          : "Loading terrain…",
+      );
+    } else {
+      this.loadingLabel?.destroy();
+      this.loadingLabel = undefined;
+      EventBus.off(EventKeys.MULTIPLAYER_STATE_CHANGED, this.syncLoading, this);
+    }
+  }
+
   shutdown() {
+    EventBus.off(EventKeys.MULTIPLAYER_STATE_CHANGED, this.syncLoading, this);
+    this.loadingLabel = undefined;
+    if (this.chatPanel) {
+      this.input.keyboard?.off("keydown-ENTER", this.openChat, this);
+      EventBus.emit(EventKeys.CHAT_FOCUS_CHANGED, false);
+      this.chatController?.destroy();
+      this.chatPanel.destroy();
+      this.chatButton?.destroy();
+      this.chatController = undefined;
+      this.chatPanel = undefined;
+      this.chatButton = undefined;
+    }
     if (this.onResize) this.scale.off("resize", this.onResize);
     this.scale.off("resize", this.syncDebugBounds);
     this.hudController?.destroy();
@@ -189,7 +282,59 @@ export class UIScene extends Phaser.Scene {
     this.debugTargets.forEach((target, index) => {
       const bounds = target.getBounds();
       this.debugGraphics?.lineStyle(2, colors[index % colors.length], 1);
-      this.debugGraphics?.strokeRect(bounds.x, bounds.y, bounds.width, bounds.height);
+      this.debugGraphics?.strokeRect(
+        bounds.x,
+        bounds.y,
+        bounds.width,
+        bounds.height,
+      );
     });
   };
+
+  private createChat(): void {
+    const panel = new ChatPanel(this, 0, 0, {
+      width: 520,
+      height: 320,
+      messages: [],
+      disabled: true,
+    }).setVisible(false);
+    this.chatPanel = panel;
+    this.chatController = new RoomChatController(panel);
+    panel.on("focus", () => EventBus.emit(EventKeys.CHAT_FOCUS_CHANGED, true));
+    panel.on("blur", () => EventBus.emit(EventKeys.CHAT_FOCUS_CHANGED, false));
+    panel.on("cancel", this.closeChat, this);
+    this.chatButton = new AssetButton(this, 0, 0, {
+      iconKey: "chatIcon",
+      width: 48,
+      height: 48,
+      textureKey: "SmallBlueRoundButton_Regular",
+      mode: "image",
+      interactiveProps: { cursor: CURSORS.hand },
+    });
+    this.chatButton.on("click", () => {
+      if (panel.visible) this.closeChat();
+      else this.openChat();
+    });
+    this.input.keyboard?.on("keydown-ENTER", this.openChat, this);
+  }
+
+  private openChat(): void {
+    if (
+      !this.chatPanel ||
+      !this.scene.isActive(SceneKeys.GAME) ||
+      this.scene.isActive(SceneKeys.PAUSE)
+    )
+      return;
+    this.chatPanel.setVisible(true);
+    this.chatPanel.setProps({ disabled: false });
+    this.chatButton?.setProps({ iconKey: "chatOffIcon" });
+    this.chatPanel.focus();
+  }
+
+  private closeChat(): void {
+    this.chatPanel?.blur();
+    this.chatPanel?.setProps({ disabled: true });
+    this.chatPanel?.setVisible(false);
+    this.chatButton?.setProps({ iconKey: "chatIcon" });
+  }
 }

@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Crayon Knight · Room test</title>
+    <base href="/" />
+    <style>
+      body {
+        margin: 0;
+        background: #286563;
+        overflow: hidden;
+      }
+    </style>
+  </head>
+  <body>
+    <script type="module">
+      import Phaser from "phaser";
+      import {
+        TILESET_IMAGES,
+        MEDIEVAL_SHARP_FONT,
+      } from "/src/constants/AssetKeys.ts";
+      import { openRoom } from "/src/services/RoomService.ts";
+      import { AssetButton } from "/src/ui/primitives/AssetButton.ts";
+      import { AssetPanel } from "/src/ui/primitives/AssetPanel.ts";
+      import { AssetsTextInput } from "/src/ui/primitives/AssetsTextInput.ts";
+      import { RibbonHeader } from "/src/ui/primitives/RibbonHeader.ts";
+
+      new Phaser.Game({
+        type: Phaser.AUTO,
+        width: 800,
+        height: 600,
+        pixelArt: true,
+        scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+        backgroundColor: "#286563",
+        scene: {
+          preload() {
+            this.load.bitmapFont(
+              "medievalSharp",
+              MEDIEVAL_SHARP_FONT.texture,
+              MEDIEVAL_SHARP_FONT.data,
+            );
+            const keys = [
+              "woodTable",
+              "Ribbon_Blue_3Slides",
+              "SpecialPaper_sum",
+              "Button_Blue_3Slides",
+              "Button_Hover_3Slides",
+              "Button_Blue_3Slides_Pressed",
+              "avatar_01",
+              "avatar_02",
+            ];
+            for (const { key, path } of TILESET_IMAGES)
+              if (keys.includes(key)) this.load.image(key, path);
+          },
+          create() {
+            new AssetPanel(this, 400, 304, {
+              width: 800,
+              height: 596,
+              textureKey: "woodTable",
+              frameMode: "tile-nine",
+            });
+            new RibbonHeader(this, 400, 85, {
+              width: 380,
+              text: "PRIVATE ROOM",
+            }).setScale(1.3);
+            const text = (y, size = 20, color = "#fff2cb") =>
+              this.add
+                .text(400, y, "", {
+                  fontFamily: "Arial",
+                  fontStyle: "bold",
+                  fontSize: size,
+                  color,
+                  align: "center",
+                  shadow: { offsetY: 2, color: "#442617", fill: true },
+                  wordWrap: { width: 550, useAdvancedWrap: true },
+                })
+                .setOrigin(0.5);
+            const button = (x, y, width, label) =>
+              new AssetButton(this, x, y, {
+                width,
+                height: 64,
+                label,
+                textureKey: "Button_Blue_3Slides",
+                mode: "three-slice",
+                textStyles: { fontSize: 25 },
+              });
+            const status = text(149);
+            const invite = text(193, 32, "#ffe28a");
+            const details = text(235, 16);
+            const chat = text(291, 18, "#fff");
+            const metrics = text(491, 16);
+            const knights = [
+              this.add.image(303, 221, "avatar_01"),
+              this.add.image(497, 221, "avatar_02"),
+            ];
+            knights.forEach((sprite) => sprite.setDisplaySize(92, 92));
+            const create = button(400, 303, 296, "CREATE ROOM");
+            const hint = text(356, 16).setText("or enter a friend's code");
+            const field = new AssetsTextInput(this, 305, 412, {
+              width: 348,
+              height: 66,
+              textureKey: "SpecialPaper_sum",
+              placeholder: "Invite code",
+              maxLength: 8,
+            });
+            const join = button(579, 416, 178, "JOIN");
+            const leave = button(400, 447, 178, "LEAVE");
+            let room;
+            let role;
+            let pending;
+            const lines = [];
+            const ready = (online, busy = false) => {
+              for (const obj of [...knights, hint, create])
+                obj.setVisible(!online);
+              create.setProps({ disabled: online || busy });
+              leave.setVisible(online).setProps({ disabled: !online });
+              join.setProps({
+                label: online ? "SEND" : "JOIN",
+                disabled: busy,
+              });
+              field.setPosition(305, online ? 370 : 412);
+              join.setPosition(579, online ? 374 : 416);
+              field.setProps({
+                placeholder: online ? "Message" : "Invite code",
+                // The native input counts UTF-16 units, so 200 emoji can use 400.
+                maxLength: online ? 400 : 8,
+                validationMessage: "",
+                disabled: busy,
+              });
+            };
+            const reset = (message) => {
+              window.removeEventListener("pagehide", leaveRoom);
+              pending = undefined;
+              room = undefined;
+              lines.length = 0;
+              status.setText(message);
+              for (const obj of [invite, details, chat, metrics])
+                obj.setText("");
+              field.clear();
+              ready(false);
+            };
+            const leaveRoom = () => {
+              pending?.abort();
+              room?.leave();
+              reset("Left the room.");
+            };
+            reset("Create a room or join another knight.");
+            const connect = async (code) => {
+              if (pending || room) return;
+              const abort = new AbortController();
+              pending = abort;
+              window.addEventListener("pagehide", leaveRoom);
+              ready(false, true);
+              status.setText("Connecting...");
+              try {
+                const connection = await openRoom(
+                  code,
+                  {
+                    state(data) {
+                      role = data.role;
+                      if (!leave.visible) field.clear();
+                      ready(true);
+                      status.setText(
+                        data.role.toUpperCase() +
+                          "   •   " +
+                          data.players +
+                          "/5 players   •   Seed " +
+                          data.seed,
+                      );
+                      invite.setText("Code   " + data.code);
+                      details.setText("Room   " + data.roomId);
+                    },
+                    chat({ id, sender, text }) {
+                      if (sender === role)
+                        field.setProps({ validationMessage: "" });
+                      lines.push(`#${id} ${sender.toUpperCase()}   ${text}`);
+                      if (lines.length > 3) lines.shift();
+                      chat.setFontSize(18).setText(lines.join("\n"));
+                      while (lines.length > 1 && chat.height > 78) {
+                        lines.shift();
+                        chat.setText(lines.join("\n"));
+                      }
+                      if (chat.height > 78) chat.setFontSize(12);
+                      chat.setScale(Math.min(1, 78 / chat.height));
+                    },
+                    chatError(code) {
+                      field.setProps({
+                        validationMessage:
+                          code === "rate_limited"
+                            ? "Wait 10s. Try again."
+                            : "Enter 1–200 characters.",
+                      });
+                    },
+                    timing(connectMs, roundTripMs) {
+                      metrics.setText(
+                        "Connected in " +
+                          connectMs +
+                          " ms    •    Round trip " +
+                          roundTripMs +
+                          " ms",
+                      );
+                    },
+                    closed: reset,
+                  },
+                  abort.signal,
+                );
+                if (abort.signal.aborted) return connection.leave();
+                pending = undefined;
+                room = connection;
+              } catch (error) {
+                if (abort.signal.aborted) return;
+                reset(
+                  error.message === "Sign in required"
+                    ? "Sign in at the main menu, then return here."
+                    : error.message,
+                );
+              }
+            };
+            const submit = () => {
+              if (!room) return connect(field.value);
+              if (room.send(field.value)) field.clear();
+              else
+                field.setProps({
+                  validationMessage: "Enter 1–200 characters.",
+                });
+            };
+            create.on("click", () => connect());
+            join.on("click", submit);
+            field.on("submit", submit);
+            leave.on("click", leaveRoom);
+            this.events.once("shutdown", () => {
+              window.removeEventListener("pagehide", leaveRoom);
+              pending?.abort();
+              room?.leave();
+            });
+          },
+        },
+      });
+    </script>
+  </body>
+</html>

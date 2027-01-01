@@ -1,5 +1,10 @@
 type Body = Record<string, unknown>;
-type Handler = (req: Request, body: Body) => Promise<Response>;
+type Context = { ip?: string };
+type Handler = (
+  req: Request,
+  body: Body,
+  context?: Context,
+) => Promise<Response>;
 
 export function error(status: number, message: string) {
   return Response.json({ success: false, message }, { status });
@@ -10,16 +15,16 @@ export function unavailable() {
 }
 
 export function endpoint(method: "GET" | "POST", handle: Handler) {
-  return async (req: Request) => {
+  return async (req: Request, context?: Context) => {
     let response: Response;
     try {
       if (req.method !== method) {
         response = error(405, "Method not allowed");
         response.headers.set("Allow", method);
       } else if (method === "POST") {
-        response = await post(req, handle);
+        response = await post(req, handle, context);
       } else {
-        response = await handle(req, {});
+        response = await handle(req, {}, context);
       }
     } catch (cause) {
       response =
@@ -32,7 +37,7 @@ export function endpoint(method: "GET" | "POST", handle: Handler) {
   };
 }
 
-async function post(req: Request, handle: Handler) {
+async function post(req: Request, handle: Handler, context?: Context) {
   // Browsers supply Origin on POST. Non-browser clients may omit it.
   const origin = req.headers.get("origin");
   if (
@@ -61,7 +66,7 @@ async function post(req: Request, handle: Handler) {
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     return error(400, "Expected a JSON object");
   }
-  return handle(req, body as Body);
+  return handle(req, body as Body, context);
 }
 
 export function emailOf(body: Body) {
