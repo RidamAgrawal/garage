@@ -119,7 +119,17 @@ await fetch("/api/rooms/join", {
 
 Expect `host` in Chrome and `guest` in Brave with matching room IDs. The API returns a different single-use ticket for each seat. These console checks leave the tickets unclaimed, so the reservations expire after 30 seconds. Repeat Create for a fresh code if needed. Press Ctrl+C in the terminal to stop the services.
 
-The Netlify functions verify the access cookie with Supabase, match the profile owner and require a saved username. The service authenticates Netlify using `ROOM_SERVICE_SECRET`. For a future hosted deployment, set the same secret on both servers and set `ROOM_SERVICE_URL` to the HTTPS Worker origin on Netlify. Keep both variables server-only.
+The Netlify functions verify the access cookie with Supabase, match the profile owner and require a saved username. The service authenticates Netlify using `ROOM_SERVICE_SECRET`.
+
+## Production deployment
+
+Run these commands from the game directory with the licensed assets installed. The Worker configuration in [wrangler.jsonc](wrangler.jsonc) accepts browser connections from `https://crayon-knight.netlify.app` and creates the room and rate-limit bindings on the first deploy.
+
+1. Run `npm.cmd --prefix rooms test` and `npx.cmd --yes wrangler@4 deploy --config rooms/wrangler.jsonc --dry-run`. Check the selected Cloudflare account with `npx.cmd --yes wrangler@4 whoami`.
+2. Deploy the Worker with `npx.cmd --yes wrangler@4 deploy --config rooms/wrangler.jsonc`. On first setup, use `npx.cmd --yes wrangler@4 secret put ROOM_SERVICE_SECRET --config rooms/wrangler.jsonc` to enter a randomly generated secret of at least 32 characters.
+3. In the Netlify project's production function environment, set `ROOM_SERVICE_URL` to the Worker's HTTPS origin and `ROOM_SERVICE_SECRET` to the same secret. Keep the existing secret during routine updates. Keep both values out of the client bundle.
+4. Confirm the linked site with `netlify.cmd status`, then run `npm.cmd run build`. After the Worker is ready, publish with `netlify.cmd deploy --prod --no-build --dir dist/crayon-knight --functions netlify/functions`.
+5. Check `/health`, then sign in with two separate profiles on the live site. Create a room, join by code, ready both players, start a game, move and send chat. The LAN server and Netlify draft URLs are outside the production WebSocket origin.
 
 ## Phase 6.1.2 · Terminal demo with test identities
 

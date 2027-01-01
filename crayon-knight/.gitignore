@@ -19,6 +19,9 @@ out/
 !.env.example
 *.key
 .netlify/
+.wrangler/
+.dev.vars
+.dev.vars.*
 
 # OS files
 .DS_Store
